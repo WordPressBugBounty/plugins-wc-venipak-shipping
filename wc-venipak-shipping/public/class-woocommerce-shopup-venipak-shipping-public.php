@@ -84,8 +84,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Public {
         foreach (WC()->cart->get_cart() as $cart_item) {
             $product = $cart_item['data']; 
     		$product = wc_get_product($product->get_id()); 
-            $venipak_is_locker_excluded = $product->get_meta('venipak_is_locker_excluded');
-            if ($venipak_is_locker_excluded) {
+            if (venipak_product_is_locker_excluded($product)) {
                 $exclude_shipping = true;
                 break;
             }

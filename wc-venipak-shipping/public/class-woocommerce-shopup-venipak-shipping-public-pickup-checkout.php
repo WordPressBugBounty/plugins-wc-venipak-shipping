@@ -309,8 +309,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 			) {
 				$is_valid_for_locker = false;
 			}
-			$product_min_age = $product->get_meta('shopup_venipak_shipping_min_age');
-			if ($product_min_age > 0) {
+			if (venipak_product_min_age($product) > 0) {
 				$is_valid_for_locker = false;
 				$is_valid_for_pickup = false;
 			}

@@ -141,6 +141,7 @@ class Woocommerce_Shopup_Venipak_Shipping {
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'public/class-woocommerce-shopup-venipak-shipping-public-email.php';
 
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/venipak-fetch-pickups.php';
+		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/venipak-product-settings.php';
 
 		$this->loader = new Woocommerce_Shopup_Venipak_Shipping_Loader();
 

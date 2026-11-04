@@ -4,7 +4,7 @@ Tags: Venipak
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.27.1
+Stable tag: 1.27.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,11 @@ Support: https://www.venipak.com/
 == Screenshots ==
 
 == Changelog ==
+
+= 1.27.2 =
+* Fix: The product settings "Venipak Exclude from Lockers", "Min. buyer age" and "Venipak Total Shipments" now work for variable products. They are set on the main product, but for products with variations they were ignored at checkout, on the order page and on dispatch
+* Fix: A "Venipak Total Shipments" value that is not a whole number (for example "2 boxes") no longer breaks the order page or makes a dispatch use more pack numbers than it reserved. Only the whole number counts
+* Note: A variable product that already has these settings now behaves like a simple product with them: with a minimum buyer age it is not offered for pickup points and lockers and is sent with the age check, with "Total Shipments" it is sent in that many packages, and when excluded from lockers it is offered by courier only. Dispatch orders already waiting for a pickup point before updating
 
 = 1.27.1 =
 * New: The pickup point on the order page has its own editor with Change, Save, Cancel and Remove point. The point is saved at once, without updating the whole order, and an order note records the change

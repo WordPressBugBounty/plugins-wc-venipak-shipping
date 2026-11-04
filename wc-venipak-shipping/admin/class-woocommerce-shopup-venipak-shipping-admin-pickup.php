@@ -189,13 +189,11 @@ class WC_Shopup_Venipak_Shipping_Pickup_Method extends WC_Shipping_Method {
       ) {
         $is_valid_for_locker = false;
       }
-      $product_min_age = $product->get_meta('shopup_venipak_shipping_min_age');
-      if ($product_min_age > 0) {
+      if (venipak_product_min_age($product) > 0) {
         $is_valid_for_locker = false;
         $is_valid_for_pickup = false;
       }
-      $product_packs = $product->get_meta('_venipak_total_shipments', true) ?: $product->get_meta('_omnivalt_total_shipments', true);
-      $dedicated_packs += $product_packs ?: 0;
+      $dedicated_packs += venipak_product_total_shipments($product);
     }
     if ($dedicated_packs > 1) {
       $is_valid_for_locker = false;

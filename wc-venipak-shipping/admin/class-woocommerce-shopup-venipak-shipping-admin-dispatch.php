@@ -874,10 +874,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
                     $shipment_description_text .= $product->get_title() . PHP_EOL;
                     $prev_title = $product->get_title();
                 }
-                $product_min_age = $product->get_meta('shopup_venipak_shipping_min_age');
-                if ($product_min_age && $product_min_age > $min_age) {
-                    $min_age = $product_min_age;
-                }
+                $min_age = max($min_age, venipak_product_min_age($product));
                 $product_quantity = $product_item->get_quantity();
                 for ($i = 0; $i < $product_quantity; $i++) {
                     $order_products[] = $product;
@@ -1042,10 +1039,10 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
                 $needed_packs = sizeof($packs);
             } else {
                 foreach ($order_products as $product) {
-                    $product_total_shipments = $product->get_meta('_venipak_total_shipments', true) ?: $product->get_meta('_omnivalt_total_shipments', true);
+                    $product_total_shipments = venipak_product_total_shipments($product);
                     if ($product_total_shipments) {
                         $products_with_shipments[] = $product;
-                        $needed_packs += intval($product_total_shipments);
+                        $needed_packs += $product_total_shipments;
                     } else {
                         $products_without_shipments[] = $product;
                     }
@@ -1119,7 +1116,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
                 $auto_packs = [];
                 // Build packs for products with total_shipments
                 foreach ($products_with_shipments as $product) {
-                    $product_total_shipments = $product->get_meta('_venipak_total_shipments', true) ?: $product->get_meta('_omnivalt_total_shipments', true);
+                    $product_total_shipments = venipak_product_total_shipments($product);
                     // Each pack carries its share of the product weight, in kg, as the order page's pack table shows it.
                     $product_weight_kg = wc_get_weight($this->get_product_weight($product), 'kg');
                     $pack_weight = max($product_weight_kg / max(intval($product_total_shipments), 1), 0.1);

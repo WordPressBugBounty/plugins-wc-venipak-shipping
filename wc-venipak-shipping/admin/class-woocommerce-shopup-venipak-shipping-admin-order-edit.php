@@ -583,7 +583,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 		$products_without_shipments = [];
 
 		foreach ($order_products as $product) {
-			$product_total_shipments = $product->get_meta('_venipak_total_shipments', true) ?: $product->get_meta('_omnivalt_total_shipments', true);
+			$product_total_shipments = venipak_product_total_shipments($product);
 			if ($product_total_shipments) {
 				$products_with_shipments[] = $product;
 			} else {
@@ -592,7 +592,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 		}
 
 		foreach ($products_with_shipments as $product) {
-			$product_total_shipments = $product->get_meta('_venipak_total_shipments', true) ?: $product->get_meta('_omnivalt_total_shipments', true);
+			$product_total_shipments = venipak_product_total_shipments($product);
 			$pack_weight = $this->get_product_weight($product);
 			$pack_description = $product->get_title() . PHP_EOL;
 			$pack_weight = max(wc_get_weight($pack_weight, 'kg'), 0.1);

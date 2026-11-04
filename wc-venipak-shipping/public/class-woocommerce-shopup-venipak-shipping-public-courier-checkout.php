@@ -100,10 +100,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Courier_Checkout {
 			foreach($items as $item => $values) {
 				$product = $values['data'];
 
-				$product_min_age = $product->get_meta('shopup_venipak_shipping_min_age');
-				if ($product_min_age && $product_min_age > $min_age) {
-					$min_age = $product_min_age;
-				}
+				$min_age = max($min_age, venipak_product_min_age($product));
 			}
 		  $is_delivery_time = $min_age === 0 && $this->is_delivery_time_enabled && in_array(strtolower($city), array('vilnius', 'kaunas', 'šiauliai', 'siauliai', 'Šiauliai', 'klaipėda', 'klaipeda', 'panevėžys', 'panevezys', 'alytus', 'riga', 'tallin'));
 
