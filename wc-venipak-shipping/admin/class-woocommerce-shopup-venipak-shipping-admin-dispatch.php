@@ -299,15 +299,11 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
         $packs = isset( $_POST['packs'] ) ? $_POST['packs'] : false;
         if ( $packs ) {
             foreach ( $packs as $i => $pack ) {
-                // A decimal comma is read as a point, so 4,5 kg is 4.5. Not wc_format_decimal(): in a
-                // store whose price separator is "." it drops the comma and makes 4,5 into 45.
-                foreach ( array( 'weight', 'width', 'height', 'length' ) as $key ) {
-                    $packs[ $i ][ $key ] = str_replace( ',', '.', trim( wp_unslash( $pack[ $key ] ) ) );
-                }
-                // Typed in the store's dimension unit (the table header names it); Venipak wants metres.
-                // Text that is not a number becomes 0, which every check below reads as "not filled in".
-                foreach ( array( 'width', 'height', 'length' ) as $key ) {
-                    $packs[ $i ][ $key ] = round( wc_get_dimension( (float) $packs[ $i ][ $key ], 'm' ), 3 );
+                $packs[ $i ] = self::normalise_pack_input( $pack );
+                // Refused before the reset below and before any pack number is reserved.
+                if ( is_wp_error( $packs[ $i ] ) ) {
+                    self::print_dispatch_error( $packs[ $i ]->get_error_message() );
+                    wp_die();
                 }
             }
         }
@@ -348,6 +344,356 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
             self::print_dispatch_error( $result['data'] );
         }
         wp_die();
+    }
+
+    /**
+     * One pack as the order page posts it, with weight in kg and the sides in metres; or a WP_Error
+     * when a field is missing or not text, or the weight is not a number. 'description' is only
+     * checked here, its text is left as posted.
+     */
+    private static function normalise_pack_input( $pack ) {
+        $not_a_pack = new WP_Error( 'venipak_pack_input', __( 'Request failed. Please try again.', 'woocommerce-shopup-venipak-shipping' ) );
+        if ( ! is_array( $pack ) ) {
+            return $not_a_pack;
+        }
+        foreach ( array( 'weight', 'width', 'height', 'length', 'description' ) as $key ) {
+            if ( ! isset( $pack[ $key ] ) || ! is_string( $pack[ $key ] ) ) {
+                return $not_a_pack;
+            }
+        }
+        // A decimal comma is read as a point, so 4,5 kg is 4.5. Not wc_format_decimal(): in a
+        // store whose price separator is "." it drops the comma and makes 4,5 into 45.
+        foreach ( array( 'weight', 'width', 'height', 'length' ) as $key ) {
+            $pack[ $key ] = str_replace( ',', '.', trim( wp_unslash( $pack[ $key ] ) ) );
+        }
+        // An empty weight is sent as the minimum, 0.1 kg. Text such as "2kg" would reach Venipak as it is.
+        if ( $pack['weight'] !== '' && ! is_numeric( $pack['weight'] ) ) {
+            return new WP_Error( 'venipak_pack_input', __( 'Package weight must be a number.', 'woocommerce-shopup-venipak-shipping' ) );
+        }
+        // Typed in the store's dimension unit (the table header names it); Venipak wants metres.
+        // Text that is not a number becomes 0, which every check reads as "not filled in".
+        foreach ( array( 'width', 'height', 'length' ) as $key ) {
+            $pack[ $key ] = round( wc_get_dimension( (float) $pack[ $key ], 'm' ), 3 );
+        }
+        return $pack;
+    }
+
+    /**
+     * "Add additional shipment" on the order page: one more single-pack shipment to the order's
+     * pickup point, for a second box (a locker takes one pack per shipment).
+     */
+    public function dispatch_additional_shipment() {
+        $this->answer_with_additional_list( function ( $order ) {
+            return $this->dispatch_additional_or_refuse( $order );
+        } );
+    }
+
+    /**
+     * "Remove" on an additional shipment Venipak never confirmed ('sending' or 'unclear'), once the
+     * merchant has checked with its label that Venipak does not have it. A sent one is never removed.
+     */
+    public function remove_additional_shipment_request() {
+        $this->answer_with_additional_list( function ( $order ) {
+            return $this->remove_unconfirmed_or_refuse( $order );
+        } );
+    }
+
+    /**
+     * Runs $change( $order ) for the posted order while holding the order's lock, then answers with
+     * the red message $change returned, if any, followed by the order's list of additional shipments.
+     * A busy lock answers with the busy message and the list as it is. wp_die() comes only after the
+     * lock is released: it exits without running finally blocks.
+     */
+    private function answer_with_additional_list( $change ) {
+        check_ajax_referer( 'venipak_shipping_admin', 'nonce' );
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            wp_die( -1, 403 );
+        }
+        $order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
+
+        $error = null;
+        if ( self::lock_additional_shipments( $order_id ) ) {
+            try {
+                $order = self::get_order_for_list_change( $order_id );
+                if ( $order instanceof WC_Order ) {
+                    $error = $change( $order );
+                }
+            } finally {
+                self::unlock_additional_shipments( $order_id );
+            }
+        } else {
+            $error = __( 'Another additional shipment for this order is being dispatched. Reload the order in a few minutes.', 'woocommerce-shopup-venipak-shipping' );
+        }
+
+        // A refund is also returned by wc_get_order but is no order to deliver.
+        $order = wc_get_order( $order_id );
+        if ( ! ( $order instanceof WC_Order ) ) {
+            wp_die( -1, 404 );
+        }
+        if ( $error ) {
+            self::print_dispatch_error( $error );
+        }
+        Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit::render_additional_shipments_list( $order );
+        wp_die();
+    }
+
+    /**
+     * The checks and the dispatch of an additional shipment, run under the order's lock. Returns the
+     * message to show, or null when Venipak accepted it. Every check of ours refuses before any pack
+     * number is reserved or anything is stored.
+     */
+    private function dispatch_additional_or_refuse( $order ) {
+        $refusal = $this->additional_shipment_refusal( $order );
+        if ( $refusal ) {
+            return $refusal;
+        }
+        $pack = self::normalise_pack_input( isset( $_POST['pack'] ) ? $_POST['pack'] : null );
+        if ( is_wp_error( $pack ) ) {
+            return $pack->get_error_message();
+        }
+        // Unslashed only here: the main pack table keeps sending its description as before, slashes included.
+        $pack['description'] = trim( wp_unslash( $pack['description'] ) );
+        $cod = $this->get_additional_cod_from_request( $order );
+        if ( is_wp_error( $cod ) ) {
+            return $cod->get_error_message();
+        }
+
+        $next_id = 1;
+        foreach ( self::get_additional_shipments( $order ) as $shipment ) {
+            $next_id = max( $next_id, $shipment['id'] + 1 );
+        }
+        // getImportXML() applies the main dispatch's checks of manual packs before reserving a number.
+        $result = $this->venipak_shipping_dispatch_order( array( $order->get_id() ), array( $pack ), null, array( 'id' => $next_id, 'cod' => $cod ) );
+        if ( $result === null ) {
+            // getImportXML() skipped the order because its shipping method is not Venipak's.
+            return __( 'Additional shipments are for pickup point orders only.', 'woocommerce-shopup-venipak-shipping' );
+        }
+        return $result['status'] === 'ok' ? null : $result['data'];
+    }
+
+    /**
+     * Removes an additional shipment Venipak never confirmed, under the order's lock. Returns the
+     * message to show, or null when it was removed.
+     */
+    private function remove_unconfirmed_or_refuse( $order ) {
+        $shipment = self::find_additional_shipment( $order, isset( $_POST['shipment'] ) ? absint( $_POST['shipment'] ) : 0 );
+        $pack_number = isset( $_POST['pack'] ) && is_string( $_POST['pack'] ) ? wp_unslash( $_POST['pack'] ) : '';
+        // Ids are reused after a removal, so the row's pack number proves the page meant this record.
+        if ( ! $shipment || $shipment['pack_numbers'][0] !== $pack_number ) {
+            return __( 'This list has changed. Reload the order.', 'woocommerce-shopup-venipak-shipping' );
+        }
+        if ( $shipment['status'] === 'sent' ) {
+            return __( 'Only an additional shipment that Venipak has not confirmed can be removed.', 'woocommerce-shopup-venipak-shipping' );
+        }
+        self::remove_additional_shipment( $order, $shipment['id'] );
+        /* translators: %s: pack number */
+        $order->add_order_note( sprintf( __( 'Removed additional Venipak shipment %s (not confirmed by Venipak).', 'woocommerce-shopup-venipak-shipping' ), implode( ', ', $shipment['pack_numbers'] ) ) );
+        return null;
+    }
+
+    /**
+     * Why this order cannot get an additional shipment, or null if it can. The order page shows
+     * the button only when none of these apply; this repeats the checks for the request itself.
+     */
+    private function additional_shipment_refusal( $order ) {
+        $order_data = json_decode( $order->get_meta( 'venipak_shipping_order_data', true ), true );
+        if ( ! is_array( $order_data ) || ! isset( $order_data['status'] ) || $order_data['status'] !== 'sent' ) {
+            return __( 'Dispatch the order first.', 'woocommerce-shopup-venipak-shipping' );
+        }
+        // Checked here because the dispatch lets a sent order through without looking at its point.
+        if ( self::has_missing_pickup_point( $order ) ) {
+            return $this->missing_pickup_point_message();
+        }
+        if ( ! venipak_delivery_pickup_point( $order ) ) {
+            return __( 'Additional shipments are for pickup point orders only.', 'woocommerce-shopup-venipak-shipping' );
+        }
+        // Pickup points are inside Venipak's network, so this only guards against an odd point country.
+        if ( self::order_needs_customs_details( $order ) ) {
+            return __( 'Additional shipments cannot go outside LT, LV, EE, PL and FI.', 'woocommerce-shopup-venipak-shipping' );
+        }
+        return null;
+    }
+
+    /**
+     * The COD amount typed for an additional shipment: a decimal string, null for no COD (empty,
+     * 0, or an order not paid by COD, whose input is ignored), or a WP_Error to show.
+     */
+    private function get_additional_cod_from_request( $order ) {
+        if ( $order->get_payment_method() !== 'cod' ) {
+            return null;
+        }
+        // Not wc_format_decimal(): see get_customs_input_from_request().
+        $value = isset( $_POST['cod'] ) && is_string( $_POST['cod'] ) ? str_replace( ',', '.', trim( wp_unslash( $_POST['cod'] ) ) ) : '';
+        if ( $value === '' ) {
+            return null;
+        }
+        if ( ! is_numeric( $value ) || (float) $value < 0 ) {
+            return new WP_Error( 'venipak_additional_cod', __( 'The COD amount must be a number, 0 or more.', 'woocommerce-shopup-venipak-shipping' ) );
+        }
+        // Compared in whole cents, so 0.001 means no COD rather than a COD of 0.00.
+        $value = round( (float) $value, 2 );
+        if ( $value == 0 ) {
+            return null;
+        }
+        if ( $value > round( (float) $order->get_total(), 2 ) ) {
+            return new WP_Error( 'venipak_additional_cod', sprintf(
+                /* translators: %s: order total with currency, e.g. "45.00 EUR" */
+                __( 'The COD amount cannot exceed the order total (%s).', 'woocommerce-shopup-venipak-shipping' ),
+                self::format_cod( $order->get_total() )
+            ) );
+        }
+        return number_format( $value, 2, '.', '' );
+    }
+
+    /**
+     * A COD amount as the order page and order notes show it: "12.50 EUR". Venipak's COD is in EUR.
+     */
+    public static function format_cod( $amount ) {
+        return number_format( (float) $amount, 2, '.', '' ) . ' EUR';
+    }
+
+    /**
+     * Every write of an order's additional shipment list (dispatch, Remove, the label print that
+     * confirms one) holds this per-order lock: the list is read, changed and written back around a
+     * Venipak call of up to 45 s, so two writers at once would lose a record. INSERT IGNORE takes the
+     * lock atomically; add_option() would not, it looks first and then writes over a lock inserted
+     * in between. A lock left by a request that died is taken over after five minutes.
+     */
+    public static function lock_additional_shipments( $order_id ) {
+        global $wpdb;
+        $name = 'venipak_additional_lock_' . $order_id;
+        $taken_at = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $name ) );
+        if ( $taken_at !== null && (int) $taken_at < time() - 5 * MINUTE_IN_SECONDS ) {
+            // Only the stale value is deleted, so two requests that both found it cannot remove a fresh lock.
+            $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $name, $taken_at ) );
+        }
+        return (bool) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $name, (string) time() ) );
+    }
+
+    public static function unlock_additional_shipments( $order_id ) {
+        global $wpdb;
+        $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s", 'venipak_additional_lock_' . $order_id ) );
+    }
+
+    /**
+     * The order with its meta read from the database, for a change of the additional shipment list
+     * under the lock. A copy loaded earlier in the same request (the label endpoint loads the order
+     * before it asks Venipak) still holds the list as it was then.
+     */
+    public static function get_order_for_list_change( $order_id ) {
+        $order = wc_get_order( $order_id );
+        if ( $order instanceof WC_Order ) {
+            $order->read_meta_data( true );
+        }
+        return $order;
+    }
+
+    /**
+     * The order's additional shipments (meta venipak_shipping_additional_shipments, a JSON list,
+     * oldest first). The order's own shipment stays in venipak_shipping_order_data. Each record:
+     *   'id'            1, 2, ... within the order; the label, manifest and Remove links name it
+     *   'status'        'sending': written before the request goes out, and left so if PHP dies during it;
+     *                   'sent': Venipak accepted it, or printed its label;
+     *                   'unclear': Venipak did not answer, so it may be registered
+     *                   (a refused shipment is removed, so every record may exist at Venipak)
+     *   'manifest'      the manifest title it was sent under
+     *   'pack_numbers'  its one pack number, in a list like the main record's
+     *   'weight'        kg as sent
+     *   'cod'           the COD amount as sent ("12.50"), or null for none
+     *   'point_code', 'point_title'  the pickup point it was sent to (missing in the first records made)
+     *   'error_message' why it is unclear; '' otherwise
+     *   'created'       local time it was (last) sent, "2026-11-18 10:00:00"
+     */
+    public static function get_additional_shipments( $order ) {
+        $shipments = json_decode( (string) $order->get_meta( 'venipak_shipping_additional_shipments', true ), true );
+        return is_array( $shipments ) ? $shipments : array();
+    }
+
+    public static function find_additional_shipment( $order, $id ) {
+        foreach ( self::get_additional_shipments( $order ) as $shipment ) {
+            if ( $shipment['id'] === $id ) {
+                return $shipment;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Replaces the record with the same id, or adds it at the end, and saves the order.
+     */
+    public static function save_additional_shipment( $order, $record ) {
+        $shipments = self::get_additional_shipments( $order );
+        $found = false;
+        foreach ( $shipments as $i => $shipment ) {
+            if ( $shipment['id'] === $record['id'] ) {
+                $shipments[ $i ] = $record;
+                $found = true;
+            }
+        }
+        if ( ! $found ) {
+            $shipments[] = $record;
+        }
+        self::write_additional_shipments( $order, $shipments );
+    }
+
+    private static function remove_additional_shipment( $order, $id ) {
+        $kept = array();
+        foreach ( self::get_additional_shipments( $order ) as $shipment ) {
+            if ( $shipment['id'] !== $id ) {
+                $kept[] = $shipment;
+            }
+        }
+        self::write_additional_shipments( $order, $kept );
+    }
+
+    private static function write_additional_shipments( $order, $shipments ) {
+        $order->update_meta_data( 'venipak_shipping_additional_shipments', json_encode( $shipments ) );
+        $order->save();
+    }
+
+    /**
+     * Records Venipak's answer to an additional shipment stamped by getImportXML(). $outcome is
+     * 'accepted', 'unclear' (no usable answer: $venipak_message is the transport error) or 'refused'
+     * ($venipak_message is Venipak's text). The order's own record and status stay as they are.
+     */
+    private function record_additional_outcome( $order_id, $id, $outcome, $venipak_message ) {
+        $order = self::get_order_for_list_change( $order_id );
+
+        if ( $outcome === 'refused' ) {
+            // Nothing was registered. After a last collision retry the record is already gone.
+            self::remove_additional_shipment( $order, $id );
+            return array( 'status' => 'error', 'data' => $venipak_message );
+        }
+
+        // Stamped by this request, and every other writer of the list waits for the lock it holds.
+        $shipment = self::find_additional_shipment( $order, $id );
+        $pack_numbers = implode( ', ', $shipment['pack_numbers'] );
+
+        if ( $outcome === 'unclear' ) {
+            // Venipak may have registered it: keep the record, so that its label can be printed to find out.
+            $shipment['status'] = 'unclear';
+            $shipment['error_message'] = $venipak_message;
+            self::save_additional_shipment( $order, $shipment );
+            // The page shows the note's text, not the transport error: for an empty answer that one says
+            // "NOT registered", which is right for the order's own record but not for this one.
+            /* translators: %s: pack number */
+            $unclear = sprintf( __( 'Venipak did not answer; the additional shipment %s may be registered. Print its label to check.', 'woocommerce-shopup-venipak-shipping' ), $pack_numbers );
+            $order->add_order_note( $unclear );
+            return array( 'status' => 'error', 'data' => $unclear );
+        }
+
+        $shipment['status'] = 'sent';
+        self::save_additional_shipment( $order, $shipment );
+        $point_title = esc_html( $shipment['point_title'] );
+        if ( $shipment['cod'] !== null ) {
+            /* translators: 1: pickup point name and address; 2: pack number; 3: COD amount, e.g. "12.50 EUR" */
+            $note = sprintf( __( 'Additional Venipak shipment to %1$s: %2$s, COD %3$s.', 'woocommerce-shopup-venipak-shipping' ), $point_title, $pack_numbers, self::format_cod( $shipment['cod'] ) );
+        } else {
+            /* translators: 1: pickup point name and address; 2: pack number */
+            $note = sprintf( __( 'Additional Venipak shipment to %1$s: %2$s.', 'woocommerce-shopup-venipak-shipping' ), $point_title, $pack_numbers );
+        }
+        $order->add_order_note( $note );
+        return array( 'status' => 'ok' );
     }
 
     /**
@@ -703,11 +1049,13 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
     }
 
     /**
-     *
+     * $additional is set for an additional shipment of one sent order (see dispatch_additional_shipment()):
+     * array( 'id' => its record id, 'cod' => decimal string or null ). Such a dispatch reads and writes
+     * only that record, never the order's own record or status.
      *
      * @since    1.0.0
      */
-    public function venipak_shipping_dispatch_order($order_ids, $packs, $customs = null) {
+    public function venipak_shipping_dispatch_order($order_ids, $packs, $customs = null, $additional = null) {
         $url = 'https://go.venipak.lt/import/send.php';
 
         $order_ids = $this->reject_orders_with_missing_pickup_point( $order_ids );
@@ -726,7 +1074,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
                 $this->settings->reserve_pack_numbers( $offset );
             }
 
-            $xml = $this->getImportXML( $order_ids, $packs, $customs );
+            $xml = $this->getImportXML( $order_ids, $packs, $customs, $additional );
             if ( is_wp_error( $xml ) ) {
                 return array( 'status' => 'error', 'data' => $xml->get_error_message(), 'refused' => true );
             }
@@ -782,10 +1130,29 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
 
             // The stored pack numbers belong to another parcel. If the request dies before the
             // retry saves new ones, the order must not offer a label for someone else's parcel.
-            $this->mark_dispatch_failed( $order_ids[0], strip_tags( $result_xml_string ) );
+            // An additional shipment's record is stamped again, under the same id, by the retry.
+            if ( $additional ) {
+                self::remove_additional_shipment( self::get_order_for_list_change( $order_ids[0] ), $additional['id'] );
+            } else {
+                $this->mark_dispatch_failed( $order_ids[0], strip_tags( $result_xml_string ) );
+            }
         }
 
-        if ( ! $transport_error && strpos( $result_xml_string, 'type="ok"' ) !== false ) {
+        if ( $transport_error ) {
+            error_log( 'VENIPAK ' . $url . ' dispatch failed: ' . $transport_error );
+        }
+        $accepted = ! $transport_error && strpos( $result_xml_string, 'type="ok"' ) !== false;
+        if ( $additional ) {
+            if ( $accepted ) {
+                return $this->record_additional_outcome( $order_ids[0], $additional['id'], 'accepted', '' );
+            }
+            if ( $transport_error ) {
+                return $this->record_additional_outcome( $order_ids[0], $additional['id'], 'unclear', $transport_error );
+            }
+            return $this->record_additional_outcome( $order_ids[0], $additional['id'], 'refused', strip_tags( $result_xml_string ) );
+        }
+
+        if ( $accepted ) {
             foreach ($order_ids as $order_id) {
                 $order = wc_get_order( $order_id );
                 // Record Venipak's acceptance before changing the order status: that change runs
@@ -805,9 +1172,6 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
         } else {
             $error_message = $transport_error ? $transport_error : strip_tags($result_xml_string);
             $this->mark_dispatch_failed( $order_ids[0], $error_message );
-            if ( $transport_error ) {
-                error_log( 'VENIPAK ' . $url . ' dispatch failed: ' . $transport_error );
-            }
             return array('status' => 'error', 'data' => $error_message);
         }
     }
@@ -822,11 +1186,12 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
     }
 
     /**
-     *
+     * $additional: see venipak_shipping_dispatch_order(); such a call carries exactly one manual pack
+     * and writes only its own record.
      *
      * @since    1.0.0
      */
-    public function getImportXML($order_ids, $packs, $customs = null) {
+    public function getImportXML($order_ids, $packs, $customs = null, $additional = null) {
         date_default_timezone_set('Europe/Vilnius');
         $client_id = $this->venipak_userid;
         $venipak_return_service =  $this->venipak_return_service;
@@ -858,7 +1223,8 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
             if (!$venipak_shipping_order_data) {
                 $venipak_shipping_order_data = [];
             } else {
-                if (isset($venipak_shipping_order_data['status']) && $venipak_shipping_order_data['status'] === 'sent') { continue; };
+                // An additional shipment is only ever made for a sent order.
+                if (!$additional && isset($venipak_shipping_order_data['status']) && $venipak_shipping_order_data['status'] === 'sent') { continue; };
             }
 
             $venipak_pickup_point = venipak_delivery_pickup_point($order);
@@ -962,8 +1328,16 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
             $doc_no = $document->createElement( 'doc_no', $order->get_id() );
             $attribute->appendChild($doc_no);
 
-            if ($payment_method === 'cod') {
-                $cod = $document->createElement( 'cod', $order->get_total() );
+            // The order's own shipment collects the order total; an additional one only the amount
+            // typed for it, and nothing when none was.
+            $cod_amount = null;
+            if ($additional) {
+                $cod_amount = $additional['cod'];
+            } elseif ($payment_method === 'cod') {
+                $cod_amount = $order->get_total();
+            }
+            if ($cod_amount !== null) {
+                $cod = $document->createElement( 'cod', $cod_amount );
                 $attribute->appendChild($cod);
                 $cod_type = $document->createElement( 'cod_type', 'EUR' );
                 $attribute->appendChild($cod_type);
@@ -1064,7 +1438,10 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
                 $pack_error = $this->implausibly_small_packs_error($packs);
             }
             if ($pack_error) {
-                $this->record_dispatch_refusal($order, $pack_error);
+                // A refused additional shipment leaves the order's own (sent) record alone.
+                if (!$additional) {
+                    $this->record_dispatch_refusal($order, $pack_error);
+                }
                 return new WP_Error('venipak_packs_refused', $pack_error);
             }
 
@@ -1176,22 +1553,40 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
                 // Built packs only know their weight here, after their numbers were reserved; the
                 // unused numbers are a harmless gap. Built packs carry no dimensions.
                 $pack_error = $is_international ? $this->international_packs_error($auto_packs) : null;
+                // Never reached by an additional dispatch: it always passes its one pack.
                 if ($pack_error) {
                     $this->record_dispatch_refusal($order, $pack_error);
                     return new WP_Error('venipak_packs_refused', $pack_error);
                 }
             }
 
-            // Update venipak_shipping_order_data. These pack numbers have not been sent yet, so an
-            // 'error' left from an earlier attempt no longer describes them: until Venipak answers
-            // the order is in flight, which is_unconfirmed() recognises if the answer never comes.
-            $venipak_shipping_order_data['status'] = '';
-            $venipak_shipping_order_data['manifest'] = $manifest_value;
-            $venipak_shipping_order_data['pack_numbers'] = $pack_numbers;
-            $venipak_shipping_order_data['weight'] = $total_weight;
-            $venipak_shipping_order_data['products_count'] = sizeof($order_products);
-            $order->update_meta_data('venipak_shipping_order_data', json_encode($venipak_shipping_order_data));
-            $order->save();
+            if ($additional) {
+                // Stamped before the request goes out, like the order's own record below: a
+                // 'sending' record that never gets an answer still offers its label.
+                self::save_additional_shipment(self::get_order_for_list_change($order_id), array(
+                    'id' => $additional['id'],
+                    'status' => 'sending',
+                    'manifest' => $manifest_value,
+                    'pack_numbers' => $pack_numbers,
+                    'weight' => $total_weight,
+                    'cod' => $additional['cod'],
+                    'point_code' => $venipak_pickup_point['code'],
+                    'point_title' => Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit::get_venipak_point_title($order),
+                    'error_message' => '',
+                    'created' => current_time('mysql'),
+                ));
+            } else {
+                // Update venipak_shipping_order_data. These pack numbers have not been sent yet, so an
+                // 'error' left from an earlier attempt no longer describes them: until Venipak answers
+                // the order is in flight, which is_unconfirmed() recognises if the answer never comes.
+                $venipak_shipping_order_data['status'] = '';
+                $venipak_shipping_order_data['manifest'] = $manifest_value;
+                $venipak_shipping_order_data['pack_numbers'] = $pack_numbers;
+                $venipak_shipping_order_data['weight'] = $total_weight;
+                $venipak_shipping_order_data['products_count'] = sizeof($order_products);
+                $order->update_meta_data('venipak_shipping_order_data', json_encode($venipak_shipping_order_data));
+                $order->save();
+            }
             $xml_not_empty = true;
 
         }

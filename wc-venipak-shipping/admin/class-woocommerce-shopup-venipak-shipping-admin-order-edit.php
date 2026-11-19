@@ -157,7 +157,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 			<?php // The editor's script is in the admin js and reads the order and the stored point from here. The select stays inside the order form, so Update still posts the chosen point. ?>
 			<div id="venipak-pickup-point-editor" data-order-id="<?php echo (int) $order->get_id(); ?>" data-stored-id="<?php echo esc_attr( (string) $venipak_pickup_point_id ); ?>" style="display: none;">
 				<?php if ( $status === 'sent' || $is_unconfirmed ) { ?>
-				<div class="notice notice-warning inline"><p><?php esc_html_e( 'This order is already sent to Venipak. A new point applies only after "Dispatch one more time".', 'woocommerce-shopup-venipak-shipping' ); ?></p></div>
+				<div class="notice notice-warning inline"><p><?php esc_html_e( 'This order is already sent to Venipak. A new point applies only after "Dispatch one more time".', 'woocommerce-shopup-venipak-shipping' ); ?> <?php esc_html_e( 'Additional shipments go to the saved point right away.', 'woocommerce-shopup-venipak-shipping' ); ?></p></div>
 				<?php } ?>
 				<?php
 				// The select holds the stored point so that Update keeps it, also one Venipak no longer lists.
@@ -259,6 +259,10 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 				<?php } ?>
 				<br />
 			<?php if ($status !== 'sent') { ?>
+				<?php if ( venipak_delivery_pickup_point( $order ) ) { ?>
+				<?php // Hidden by the admin js once this dispatch succeeds, when the additional block takes over. ?>
+				<p class="description venipak-additional-hint"><?php esc_html_e( 'A pickup point takes one package per shipment. Dispatch one box here; after that, send every other box with “Add additional shipment”.', 'woocommerce-shopup-venipak-shipping' ); ?></p>
+				<?php } ?>
 				<span class="button button-primary" onclick="event.stopPropagation(); shopup_venipak_shipping_dispatch_order_by_id({ id: <?php echo $order->get_id(); ?>, button: this });"><?php echo __( 'Dispatch', 'woocommerce-shopup-venipak-shipping' ) ?></span>
 			<?php } ?>
 			<?php if ($status === 'sent') { ?>
@@ -276,6 +280,16 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 				</div>
 			<?php } ?>
 			</div>
+			<?php
+			// The list stays whenever there are records, so that their labels and manifests are reachable after a
+			// later re-dispatch or point change too. A pickup point order also gets the add part, shown once its own
+			// shipment is sent: rendered hidden before that, so the admin js can show it right after this page's
+			// Dispatch succeeds. The server checks 'sent' again on every request.
+			$has_additional_records = (bool) Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::get_additional_shipments( $order );
+			if ( venipak_delivery_pickup_point( $order ) || $has_additional_records ) {
+				$this->render_additional_shipments( $order, $status === 'sent', $has_additional_records );
+			}
+			?>
 		</div>
 		<script>
 		function addPackage() {
@@ -335,7 +349,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 	 * storage the box writes its page-load copy back after our hooks, undoing a newer point or dispatch.
 	 */
 	public function is_protected_meta( $protected, $meta_key ) {
-		return $protected || in_array( $meta_key, array( 'venipak_pickup_point', 'venipak_pickup_point_data', 'venipak_shipping_order_data' ), true );
+		return $protected || in_array( $meta_key, array( 'venipak_pickup_point', 'venipak_pickup_point_data', 'venipak_shipping_order_data', 'venipak_shipping_additional_shipments' ), true );
 	}
 
 	private function pickup_point_note( $title ) {
@@ -348,6 +362,100 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 
 	private function courier_order_hint() {
 		return __( 'Courier orders are delivered to the address. To send this order to a pickup point, change its shipping method to Venipak pickup point.', 'woocommerce-shopup-venipak-shipping' );
+	}
+
+	/**
+	 * "Additional shipments": the list of those made and, for a pickup point order, the add part (a form
+	 * for one more shipment to the order's point, with ONE pack because a locker takes one pack per
+	 * shipment). $is_sent: the order's own shipment is sent, so the add part is shown. The whole block
+	 * stays hidden while there is nothing to show yet. The script is in the admin js. The inputs have
+	 * no name, so the order's Update never posts them.
+	 */
+	private function render_additional_shipments( $order, $is_sent, $has_records ) {
+		$order_id = (int) $order->get_id();
+		$hidden = ' style="display: none;"';
+		?>
+		<div class="venipak-additional-shipments" data-order-id="<?php echo $order_id; ?>"<?php echo $is_sent || $has_records ? '' : $hidden; ?>>
+			<p><strong><?php esc_html_e( 'Additional shipments', 'woocommerce-shopup-venipak-shipping' ); ?></strong></p>
+			<?php if ( venipak_delivery_pickup_point( $order ) ) { ?>
+			<div class="venipak-additional-add"<?php echo $is_sent ? '' : $hidden; ?>>
+			<button type="button" class="button venipak-additional-open"><?php esc_html_e( 'Add additional shipment', 'woocommerce-shopup-venipak-shipping' ); ?></button>
+			<div class="venipak-additional-form" style="display: none;">
+				<?php // The point editor's Save updates this line (admin js). ?>
+				<p class="venipak-additional-wide venipak-additional-destination"><?php
+					/* translators: %s: pickup point name and address */
+					printf( esc_html__( 'Goes to: %s', 'woocommerce-shopup-venipak-shipping' ), esc_html( self::get_venipak_point_title( $order ) ) );
+				?></p>
+				<label><?php echo esc_html( sprintf( __( '%1$s, %2$s', 'woocommerce-shopup-venipak-shipping' ), __( 'Weight', 'woocommerce-shopup-venipak-shipping' ), 'kg' ) ); ?>
+					<input class="venipak-additional-weight" type="text" inputmode="decimal" /></label>
+				<label><?php echo esc_html( $this->dimension_header( __( 'Width', 'woocommerce-shopup-venipak-shipping' ) ) ); ?>
+					<input class="venipak-additional-width" type="text" inputmode="decimal" /></label>
+				<label><?php echo esc_html( $this->dimension_header( __( 'Height', 'woocommerce-shopup-venipak-shipping' ) ) ); ?>
+					<input class="venipak-additional-height" type="text" inputmode="decimal" /></label>
+				<label><?php echo esc_html( $this->dimension_header( __( 'Length', 'woocommerce-shopup-venipak-shipping' ) ) ); ?>
+					<input class="venipak-additional-length" type="text" inputmode="decimal" /></label>
+				<label class="venipak-additional-wide"><?php esc_html_e( 'Description', 'woocommerce-shopup-venipak-shipping' ); ?>
+					<?php // Prefilled with the product titles, as the pack table's row of a pickup order. ?>
+					<textarea class="venipak-additional-description"><?php echo esc_textarea( $this->get_venipak_packs( $order )[0]['description'] ); ?></textarea></label>
+				<?php // The same test the dispatch XML uses for COD. ?>
+				<?php if ( $order->get_payment_method() === 'cod' ) { ?>
+				<label><?php esc_html_e( 'COD amount, EUR', 'woocommerce-shopup-venipak-shipping' ); ?>
+					<input class="venipak-additional-cod" type="text" inputmode="decimal" /></label>
+				<p class="description venipak-additional-wide"><?php
+					/* translators: %s: the COD of the order's own shipment, e.g. "45.00 EUR" */
+					printf( esc_html__( "The order's own shipment already carries COD of %s. Enter only what the buyer pays on collecting this parcel.", 'woocommerce-shopup-venipak-shipping' ), esc_html( Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::format_cod( $order->get_total() ) ) );
+				?></p>
+				<?php } ?>
+				<div class="venipak-additional-wide">
+					<button type="button" class="button button-primary venipak-additional-dispatch"><?php esc_html_e( 'Dispatch', 'woocommerce-shopup-venipak-shipping' ); ?></button>
+				</div>
+			</div>
+			</div>
+			<?php } ?>
+			<div class="venipak-additional-message"></div>
+			<div class="venipak-additional-list"><?php self::render_additional_shipments_list( $order ); ?></div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * The order's additional shipments, each with its own label and manifest, and Remove for one Venipak
+	 * never confirmed. It is also the answer of the additional shipment requests, which the page puts in
+	 * place of the list.
+	 */
+	public static function render_additional_shipments_list( $order ) {
+		foreach ( Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::get_additional_shipments( $order ) as $shipment ) {
+			$query = '&order_id=' . (int) $order->get_id() . '&shipment=' . (int) $shipment['id'];
+			?>
+			<?php // data-pack lets the page tell a newly stored shipment from the rows it already showed. ?>
+			<div class="venipak-additional-shipment" data-pack="<?php echo esc_attr( $shipment['pack_numbers'][0] ); ?>">
+				<p>
+					<?php echo esc_html( implode( ', ', $shipment['pack_numbers'] ) ); ?>
+					<?php if ( $shipment['cod'] !== null ) { ?>
+					&middot; <?php
+					/* translators: %s: COD amount, e.g. "12.50 EUR" */
+					echo esc_html( sprintf( __( 'COD %s', 'woocommerce-shopup-venipak-shipping' ), Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::format_cod( $shipment['cod'] ) ) ); ?>
+					<?php } ?>
+					<?php if ( isset( $shipment['point_title'] ) ) { ?>
+					<br /><?php
+					/* translators: %s: pickup point name and address */
+					printf( esc_html__( 'Goes to: %s', 'woocommerce-shopup-venipak-shipping' ), esc_html( $shipment['point_title'] ) ); ?>
+					<?php } ?>
+					<br />
+					<?php if ( $shipment['status'] === 'sent' ) { ?>
+					<?php echo esc_html_x( 'Sent', 'status of an additional shipment', 'woocommerce-shopup-venipak-shipping' ); ?>
+					<?php } else { ?>
+					<span class="venipak-additional-unconfirmed"><?php esc_html_e( 'Venipak did not confirm this shipment. Print its label to check.', 'woocommerce-shopup-venipak-shipping' ); ?></span>
+					<?php } ?>
+				</p>
+				<a class="button" target="_blank" href="<?php echo esc_url( admin_url( 'admin-ajax.php?action=woocommerce_shopup_venipak_shipping_get_label_pdf' . $query ) ); ?>"><?php esc_html_e( 'Print label', 'woocommerce-shopup-venipak-shipping' ); ?></a>
+				<a class="button" target="_blank" href="<?php echo esc_url( admin_url( 'admin-ajax.php?action=woocommerce_shopup_venipak_shipping_get_manifest_pdf' . $query ) ); ?>"><?php echo esc_html( sprintf( __( 'Print manifest (%s)', 'woocommerce-shopup-venipak-shipping' ), $shipment['manifest'] ) ); ?></a>
+				<?php if ( $shipment['status'] !== 'sent' ) { ?>
+				<button type="button" class="button venipak-additional-remove" data-shipment="<?php echo (int) $shipment['id']; ?>" data-pack="<?php echo esc_attr( $shipment['pack_numbers'][0] ); ?>"><?php esc_html_e( 'Remove', 'woocommerce-shopup-venipak-shipping' ); ?></button>
+				<?php } ?>
+			</div>
+			<?php
+		}
 	}
 
 	/**
@@ -388,7 +496,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 	/**
 	 * The point the parcel goes to, as the order screen shows it; null for delivery to the address.
 	 */
-	public function get_venipak_point_title($order) {
+	public static function get_venipak_point_title($order) {
 		$venipak_pickup_entity = venipak_delivery_pickup_point($order, $source);
 		if (!$venipak_pickup_entity) {
 			return null;

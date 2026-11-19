@@ -134,7 +134,15 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Label {
 			wp_die();
 		}
 
-		$pack_numbers = $this->get_order_pack_numbers( $order_id );
+		// With 'shipment' the label of that additional shipment; without it the order's own labels only.
+		$shipment_id = isset( $_GET['shipment'] ) ? absint( $_GET['shipment'] ) : 0;
+		if ( $shipment_id ) {
+			$order = wc_get_order( $order_id );
+			$shipment = $order ? Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::find_additional_shipment( $order, $shipment_id ) : null;
+			$pack_numbers = $shipment ? $shipment['pack_numbers'] : array();
+		} else {
+			$pack_numbers = $this->get_order_pack_numbers( $order_id );
+		}
 		if ( ! $pack_numbers ) {
 			$this->fail_with_message( __( 'This order has not been dispatched to Venipak yet, so it has no label.', 'woocommerce-shopup-venipak-shipping' ) );
 		}
@@ -149,8 +157,12 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Label {
 				'carrier' => 'all'
 			),
 			'venipak-label-' . $order_id . '.pdf',
-			function () use ( $order_id ) {
-				$this->confirm_unconfirmed_dispatch( $order_id );
+			function () use ( $order_id, $shipment_id ) {
+				if ( $shipment_id ) {
+					$this->confirm_additional_shipment( $order_id, $shipment_id );
+				} else {
+					$this->confirm_unconfirmed_dispatch( $order_id );
+				}
 			}
 		);
 	}
@@ -175,6 +187,29 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Label {
 		$order->save();
 	}
 
+	/**
+	 * The same proof for an additional shipment whose dispatch got no answer ('sending' or 'unclear').
+	 * It writes the order's list, so it takes the list's lock. When the lock is busy the confirmation
+	 * is skipped: the dispatch holding it records its own outcome, and a later print confirms this one.
+	 */
+	private function confirm_additional_shipment( $order_id, $shipment_id ) {
+		if ( ! Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::lock_additional_shipments( $order_id ) ) {
+			return;
+		}
+		try {
+			// Read again under the lock: the copy loaded before asking Venipak may be out of date.
+			$order = Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::get_order_for_list_change( $order_id );
+			$shipment = Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::find_additional_shipment( $order, $shipment_id );
+			if ( $shipment && $shipment['status'] !== 'sent' ) {
+				$shipment['status'] = 'sent';
+				$shipment['error_message'] = '';
+				Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::save_additional_shipment( $order, $shipment );
+			}
+		} finally {
+			Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::unlock_additional_shipments( $order_id );
+		}
+	}
+
 
 	public function get_manifest_pdf() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
@@ -188,10 +223,17 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Label {
 		if ( ! $order ) {
 			wp_die();
 		}
-		$venipak_shipping_order_data = json_decode( $order->get_meta( 'venipak_shipping_order_data', true ), true );
-		$manifest = is_array( $venipak_shipping_order_data ) && ! empty( $venipak_shipping_order_data['manifest'] )
-			? $venipak_shipping_order_data['manifest']
-			: '';
+		$shipment_id = isset( $_GET['shipment'] ) ? absint( $_GET['shipment'] ) : 0;
+		if ( $shipment_id ) {
+			// The manifest an additional shipment was sent under.
+			$shipment = Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::find_additional_shipment( $order, $shipment_id );
+			$manifest = $shipment ? $shipment['manifest'] : '';
+		} else {
+			$venipak_shipping_order_data = json_decode( $order->get_meta( 'venipak_shipping_order_data', true ), true );
+			$manifest = is_array( $venipak_shipping_order_data ) && ! empty( $venipak_shipping_order_data['manifest'] )
+				? $venipak_shipping_order_data['manifest']
+				: '';
+		}
 
 		if ( ! $manifest ) {
 			$this->fail_with_message( __( 'This order has not been dispatched to Venipak yet, so it has no manifest.', 'woocommerce-shopup-venipak-shipping' ) );

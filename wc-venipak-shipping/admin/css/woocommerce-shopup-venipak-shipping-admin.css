@@ -7,3 +7,14 @@
 #order_data .order_data_column .venipak-shipping-box { margin-top: 8px; }
 #order_data .order_data_column .venipak-shipping-box p { margin: 0 0 8px; line-height: 1.6; overflow-wrap: anywhere; }
 #order_data .order_data_column .venipak-shipping-box strong { display: block; margin-bottom: 4px; font-weight: 600; color: #1e1e1e; }
+
+/* Additional shipments of a pickup point order: the one-pack form wraps on a narrow screen instead of scrolling sideways. */
+.venipak-additional-shipments { margin-top: 12px; }
+.venipak-additional-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0; }
+.venipak-additional-form label { display: flex; flex-direction: column; gap: 2px; }
+.venipak-additional-form input { width: 100px; max-width: 100%; }
+.venipak-additional-form .venipak-additional-wide { flex-basis: 100%; margin: 0; }
+.venipak-additional-form textarea { width: 100%; }
+.venipak-additional-shipment { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 10px; }
+.venipak-additional-shipment p { flex-basis: 100%; }
+.venipak-additional-unconfirmed { color: #b32d2e; }

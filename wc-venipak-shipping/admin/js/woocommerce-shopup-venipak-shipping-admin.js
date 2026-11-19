@@ -58,6 +58,12 @@ function shopup_venipak_shipping_dispatch_order_by_id({ id, newDispatch, button 
 	wrapper.html('<span style="visibility: visible;" class="spinner"></span>');
 	jQuery.ajax({ url: ajaxurl, type: 'POST', data, processData: false, contentType: false }).done(function(response) {
 		wrapper.html(response);
+		// dispatch_from_order_page() prints the label/manifest buttons (.venipak-shipping-pack) only for an accepted dispatch.
+		if (wrapper.find('.venipak-shipping-pack').length) {
+			// The order is sent now: another click on this page's Dispatch would send nothing and only clear these buttons.
+			if (!newDispatch) jQuery(button).hide();
+			shopup_venipak_shipping_offer_additional_shipments(id);
+		}
 	}).fail(function(xhr) {
 		// No answer or a proxy timeout: PHP may still be waiting on Venipak (up to 120 s with a
 		// document), so a retry now could register the parcel twice.
@@ -71,6 +77,105 @@ function shopup_venipak_shipping_dispatch_order_by_id({ id, newDispatch, button 
 		jQuery(button).removeClass('disabled');
 	});
 }
+
+// Order ids with an additional shipment request (dispatch or Remove) still running. Kept apart from the main dispatch's
+// map, so neither blocks the other; the server also refuses a second one while the first holds the order's lock.
+const shopup_venipak_shipping_additional_in_flight = {};
+
+// Right after the order's own dispatch succeeds on the order page, its "Additional shipments" block offers the next box
+// without a reload. The server allows an additional shipment only for a sent order, so this only spares the reload.
+// The orders list has no such block, so there it does nothing.
+function shopup_venipak_shipping_offer_additional_shipments(orderId) {
+	const block = jQuery(`.venipak-additional-shipments[data-order-id="${orderId}"]`);
+	if (!block.length) return;
+	block.show().find('.venipak-additional-add').show();
+	// The hint above Dispatch says to use this block after the dispatch; it has done its job.
+	block.closest('.venipak-shipping-box').find('.venipak-additional-hint').hide();
+}
+
+// "Additional shipments" block on the order page (markup: render_additional_shipments in admin-order-edit.php). It is on
+// the page, maybe hidden, for every pickup point order and for any order with additional shipments; its add part (the
+// open button and the form) only for a pickup point order, shown once the order's own shipment is sent. Every answer of the
+// server is the new list, after a red message when something was refused or is unclear.
+jQuery(function ($) {
+	const block = $('.venipak-additional-shipments');
+	if (!block.length) return;
+	const orderId = Number(block.attr('data-order-id'));
+	const form = block.find('.venipak-additional-form');
+	const openButton = block.find('.venipak-additional-open');
+	const message = block.find('.venipak-additional-message');
+	const list = block.find('.venipak-additional-list');
+
+	// Cleared and closed once a shipment is stored, so one more click cannot send the same box again.
+	function closeForm() {
+		form.find('input').val('');
+		form.find('textarea').val(function () { return this.defaultValue; });
+		form.hide();
+		openButton.show();
+	}
+
+	function send(data, button) {
+		if (shopup_venipak_shipping_additional_in_flight[orderId]) return;
+		const packsBefore = list.find('.venipak-additional-shipment').map(function () { return this.getAttribute('data-pack'); }).get();
+		shopup_venipak_shipping_additional_in_flight[orderId] = true;
+		button.addClass('disabled');
+		message.html('<span style="visibility: visible; float: none;" class="spinner"></span>');
+		$.post(ajaxurl, { ...data, order_id: orderId, nonce: venipakAdmin.nonce }).done(function (response) {
+			message.empty();
+			list.html(response);
+			// A pack number the page did not show before means a shipment was stored (sent or unclear).
+			const stored = list.find('.venipak-additional-shipment').filter(function () { return !packsBefore.includes(this.getAttribute('data-pack')); });
+			if (stored.length) closeForm();
+		}).fail(function (xhr) {
+			// 400 and 403 come before anything is reserved. Any other failure (no answer, a proxy timeout, a PHP
+			// error) may come after Venipak registered the parcel, so the form closes and adding again needs a
+			// reload, which shows what was stored.
+			if (xhr.status === 400 || xhr.status === 403) {
+				shopup_venipak_shipping_show_error(message, venipakAdmin.requestFailed);
+				return;
+			}
+			shopup_venipak_shipping_show_error(message, venipakAdmin.dispatchMayBeRunning);
+			form.hide();
+		}).always(function () {
+			delete shopup_venipak_shipping_additional_in_flight[orderId];
+			button.removeClass('disabled');
+		});
+	}
+
+	openButton.on('click', function () {
+		form.show();
+		openButton.hide();
+	});
+
+	form.find('.venipak-additional-dispatch').on('click', function () {
+		// It goes to the stored point, like the main dispatch.
+		if (shopup_venipak_shipping_unsaved_point_changes[orderId]) {
+			shopup_venipak_shipping_show_error(message, venipakAdmin.savePointFirst);
+			return;
+		}
+		const data = {
+			action: 'woocommerce_shopup_venipak_shipping_dispatch_additional',
+			pack: {
+				weight: form.find('.venipak-additional-weight').val(),
+				width: form.find('.venipak-additional-width').val(),
+				height: form.find('.venipak-additional-height').val(),
+				length: form.find('.venipak-additional-length').val(),
+				description: form.find('.venipak-additional-description').val(),
+			},
+		};
+		// The COD input is on the page only for COD orders.
+		const cod = form.find('.venipak-additional-cod');
+		if (cod.length) data.cod = cod.val();
+		send(data, $(this));
+	});
+
+	// Delegated: the list is replaced by every answer.
+	list.on('click', '.venipak-additional-remove', function () {
+		if (!window.confirm(venipakAdmin.removeAdditionalConfirm)) return;
+		// The pack number lets the server refuse a list that changed since this page showed it.
+		send({ action: 'woocommerce_shopup_venipak_shipping_remove_additional', shipment: $(this).attr('data-shipment'), pack: $(this).attr('data-pack') }, $(this));
+	});
+});
 
 // Customs document block on the order page, rendered for destinations outside Venipak's network. The file
 // comes either from the computer (file input) or from the media library (attachment ID in the
@@ -182,6 +287,8 @@ jQuery(function ($) {
 			// Update compares the select with what the page was loaded with, which is now the saved point.
 			loadedInput.val(storedId);
 			$('#venipak-pickup-point-title').text(response.data.title || venipakAdmin.notSelected);
+			// Additional shipments go to the saved point at once.
+			$('.venipak-additional-destination').text(venipakAdmin.goesTo.replace('%s', response.data.title || venipakAdmin.notSelected));
 			setSelect(storedId);
 			closeEditor();
 			showStatus(venipakAdmin.pointSaved, false);

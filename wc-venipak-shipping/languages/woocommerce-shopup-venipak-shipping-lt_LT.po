@@ -689,6 +689,123 @@ msgstr "Išsaugota."
 msgid "Save or cancel the pickup point change first."
 msgstr "Pirmiausia išsaugokite arba atšaukite atsiėmimo taško pakeitimą."
 
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:469 admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:508
+msgid "Additional shipments are for pickup point orders only."
+msgstr "Papildomos siuntos galimos tik užsakymams į atsiėmimo taškus."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:501
+msgid "Dispatch the order first."
+msgstr "Pirmiausia išsiųskite užsakymą."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:512
+msgid "Additional shipments cannot go outside LT, LV, EE, PL and FI."
+msgstr "Papildomų siuntų negalima siųsti už LT, LV, EE, PL ir FI ribų."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:531
+msgid "The COD amount must be a number, 0 or more."
+msgstr "Išperkamoji suma turi būti skaičius, 0 arba didesnis."
+
+#. translators: %s: order total with currency, e.g. "45.00 EUR"
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:541
+#, php-format
+msgid "The COD amount cannot exceed the order total (%s)."
+msgstr "Išperkamoji suma negali viršyti užsakymo sumos (%s)."
+
+#. translators: 1: pickup point name and address; 2: pack number; 3: COD amount, e.g. "12.50 EUR"
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:690
+#, php-format
+msgid "Additional Venipak shipment to %1$s: %2$s, COD %3$s."
+msgstr "Papildoma Venipak siunta į %1$s: %2$s, išperkamoji suma %3$s."
+
+#. translators: 1: pickup point name and address; 2: pack number
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:693
+#, php-format
+msgid "Additional Venipak shipment to %1$s: %2$s."
+msgstr "Papildoma Venipak siunta į %1$s: %2$s."
+
+#. translators: %s: pack number
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:680
+#, php-format
+msgid "Venipak did not answer; the additional shipment %s may be registered. Print its label to check."
+msgstr "Venipak neatsakė; papildoma siunta %s galėjo būti užregistruota. Atsispausdinkite jos lipduką, kad patikrintumėte."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:368 admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:379
+msgid "Additional shipments"
+msgstr "Papildomos siuntos"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:382 admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:382
+msgid "Add additional shipment"
+msgstr "Pridėti papildomą siuntą"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:402
+msgid "COD amount, EUR"
+msgstr "Išperkamoji suma, EUR"
+
+#. translators: %s: the COD of the order's own shipment, e.g. "45.00 EUR"
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:406
+#, php-format
+msgid "The order's own shipment already carries COD of %s. Enter only what the buyer pays on collecting this parcel."
+msgstr "Pagrindinei užsakymo siuntai jau nustatyta išperkamoji suma %s. Įveskite tik tai, ką pirkėjas sumokės atsiimdamas šią siuntą."
+
+#. translators: %s: COD amount, e.g. "12.50 EUR"
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:437
+#, php-format
+msgid "COD %s"
+msgstr "Išperkamoji suma %s"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:448
+msgid "Venipak did not confirm this shipment. Print its label to check."
+msgstr "Venipak nepatvirtino šios siuntos. Atsispausdinkite jos lipduką, kad patikrintumėte."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:451
+msgid "Print label"
+msgstr "Lipdukas"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:425
+msgid "Another additional shipment for this order is being dispatched. Reload the order in a few minutes."
+msgstr "Šiam užsakymui jau siunčiama kita papildoma siunta. Po kelių minučių perkraukite užsakymą."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:371
+msgid "Package weight must be a number."
+msgstr "Pakuotės svoris turi būti skaičius."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:486
+msgid "Only an additional shipment that Venipak has not confirmed can be removed."
+msgstr "Pašalinti galima tik tą papildomą siuntą, kurios Venipak nepatvirtino."
+
+#. translators: %s: pack number
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:490
+#, php-format
+msgid "Removed additional Venipak shipment %s (not confirmed by Venipak)."
+msgstr "Pašalinta papildoma Venipak siunta %s (Venipak jos nepatvirtino)."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:264
+msgid "A pickup point takes one package per shipment. Dispatch one box here; after that, send every other box with “Add additional shipment”."
+msgstr "Į atsiėmimo tašką vienoje siuntoje telpa viena pakuotė. Čia išsiųskite vieną dėžę, o kiekvieną kitą dėžę siųskite mygtuku „Pridėti papildomą siuntą“."
+
+#. translators: %s: pickup point name and address
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:387 admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:442 admin/class-woocommerce-shopup-venipak-shipping-admin.php:133
+#, php-format
+msgid "Goes to: %s"
+msgstr "Siunčiama į: %s"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin.php:134
+msgid "Remove this additional shipment from the order? Print its label first: if Venipak returns a label, the parcel is registered and must not be removed."
+msgstr "Pašalinti šią papildomą siuntą iš užsakymo? Pirmiausia atsispausdinkite jos lipduką: jei Venipak grąžina lipduką, siunta užregistruota ir jos šalinti negalima."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:446
+msgctxt "status of an additional shipment"
+msgid "Sent"
+msgstr "Išsiųsta"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:483
+msgid "This list has changed. Reload the order."
+msgstr "Šis sąrašas pasikeitė. Perkraukite užsakymą."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:160
+msgid "Additional shipments go to the saved point right away."
+msgstr "Papildomos siuntos iškart siunčiamos į išsaugotą tašką."
+
 #~ msgid "Global shipment"
 #~ msgstr "Tarptautinė siunta"
 

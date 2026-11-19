@@ -4,7 +4,7 @@ Tags: Venipak
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.27.2
+Stable tag: 1.28.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,6 +30,16 @@ Support: https://www.venipak.com/
 == Screenshots ==
 
 == Changelog ==
+
+= 1.28.1 =
+* Fix: After a pickup point order is dispatched on the order page, "Add additional shipment" appears right away, without reloading the page
+* Fix: The order page hides its Dispatch button once the dispatch succeeds, so a second click no longer clears the label and manifest buttons
+
+= 1.28.0 =
+* New: "Add additional shipment" on the order page of a pickup point order. A pickup point takes one package per shipment, so a second box of the same order can now be sent as its own Venipak shipment to the same point, with its own label and manifest. The button appears once the order is dispatched. Cash on delivery for the additional shipment is entered by hand; empty means none, and the order's own shipment keeps the order total
+* New: An additional shipment that Venipak did not confirm is marked on the order page. Printing its label confirms it, and one that Venipak never registered can be removed. Order notes record every additional shipment
+* New: Pickup point orders show a hint that each box goes as its own shipment
+* Fix: A package weight that is not a number (for example "2kg") is now refused with a message before any pack number is used, instead of failing the dispatch
 
 = 1.27.2 =
 * Fix: The product settings "Venipak Exclude from Lockers", "Min. buyer age" and "Venipak Total Shipments" now work for variable products. They are set on the main product, but for products with variations they were ignored at checkout, on the order page and on dispatch

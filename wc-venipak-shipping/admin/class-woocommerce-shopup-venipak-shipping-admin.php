@@ -129,6 +129,9 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin {
 			'pointSaved' => __( 'Saved.', 'woocommerce-shopup-venipak-shipping' ),
 			'notSelected' => __( 'Not selected', 'woocommerce-shopup-venipak-shipping' ),
 			'savePointFirst' => __( 'Save or cancel the pickup point change first.', 'woocommerce-shopup-venipak-shipping' ),
+			/* translators: %s: pickup point name and address */
+			'goesTo' => __( 'Goes to: %s', 'woocommerce-shopup-venipak-shipping' ),
+			'removeAdditionalConfirm' => __( 'Remove this additional shipment from the order? Print its label first: if Venipak returns a label, the parcel is registered and must not be removed.', 'woocommerce-shopup-venipak-shipping' ),
 		));
 	}
 

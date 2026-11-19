@@ -466,3 +466,120 @@ msgstr ""
 #: public/js/pickups-block/pickups-block.js:91
 msgid "Cod incompatible"
 msgstr ""
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:469 admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:508
+msgid "Additional shipments are for pickup point orders only."
+msgstr "Dodatkowe przesyłki są dostępne tylko dla zamówień do punktów odbioru."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:501
+msgid "Dispatch the order first."
+msgstr "Najpierw wyślij zamówienie."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:512
+msgid "Additional shipments cannot go outside LT, LV, EE, PL and FI."
+msgstr "Dodatkowych przesyłek nie można wysyłać poza LT, LV, EE, PL i FI."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:531
+msgid "The COD amount must be a number, 0 or more."
+msgstr "Kwota pobrania musi być liczbą równą 0 lub większą."
+
+#. translators: %s: order total with currency, e.g. "45.00 EUR"
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:541
+#, php-format
+msgid "The COD amount cannot exceed the order total (%s)."
+msgstr "Kwota pobrania nie może przekraczać wartości zamówienia (%s)."
+
+#. translators: 1: pickup point name and address; 2: pack number; 3: COD amount, e.g. "12.50 EUR"
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:690
+#, php-format
+msgid "Additional Venipak shipment to %1$s: %2$s, COD %3$s."
+msgstr "Dodatkowa przesyłka Venipak do %1$s: %2$s, pobranie %3$s."
+
+#. translators: 1: pickup point name and address; 2: pack number
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:693
+#, php-format
+msgid "Additional Venipak shipment to %1$s: %2$s."
+msgstr "Dodatkowa przesyłka Venipak do %1$s: %2$s."
+
+#. translators: %s: pack number
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:680
+#, php-format
+msgid "Venipak did not answer; the additional shipment %s may be registered. Print its label to check."
+msgstr "Venipak nie odpowiedział; dodatkowa przesyłka %s mogła zostać zarejestrowana. Wydrukuj jej etykietę, aby to sprawdzić."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:368 admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:379
+msgid "Additional shipments"
+msgstr "Dodatkowe przesyłki"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:382 admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:382
+msgid "Add additional shipment"
+msgstr "Dodaj dodatkową przesyłkę"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:402
+msgid "COD amount, EUR"
+msgstr "Kwota pobrania, EUR"
+
+#. translators: %s: the COD of the order's own shipment, e.g. "45.00 EUR"
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:406
+#, php-format
+msgid "The order's own shipment already carries COD of %s. Enter only what the buyer pays on collecting this parcel."
+msgstr "Główna przesyłka zamówienia ma już pobranie %s. Wpisz tylko kwotę, którą kupujący zapłaci przy odbiorze tej paczki."
+
+#. translators: %s: COD amount, e.g. "12.50 EUR"
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:437
+#, php-format
+msgid "COD %s"
+msgstr "Pobranie %s"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:448
+msgid "Venipak did not confirm this shipment. Print its label to check."
+msgstr "Venipak nie potwierdził tej przesyłki. Wydrukuj jej etykietę, aby to sprawdzić."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:451
+msgid "Print label"
+msgstr "Drukuj etykietę"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:425
+msgid "Another additional shipment for this order is being dispatched. Reload the order in a few minutes."
+msgstr "Inna dodatkowa przesyłka tego zamówienia jest właśnie wysyłana. Odśwież zamówienie za kilka minut."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:371
+msgid "Package weight must be a number."
+msgstr "Waga paczki musi być liczbą."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:486
+msgid "Only an additional shipment that Venipak has not confirmed can be removed."
+msgstr "Usunąć można tylko dodatkową przesyłkę, której Venipak nie potwierdził."
+
+#. translators: %s: pack number
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:490
+#, php-format
+msgid "Removed additional Venipak shipment %s (not confirmed by Venipak)."
+msgstr "Usunięto dodatkową przesyłkę Venipak %s (niepotwierdzoną przez Venipak)."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:264
+msgid "A pickup point takes one package per shipment. Dispatch one box here; after that, send every other box with “Add additional shipment”."
+msgstr "Punkt odbioru przyjmuje jedną paczkę na przesyłkę. Wyślij tutaj jedno pudełko, a każde kolejne przyciskiem „Dodaj dodatkową przesyłkę”."
+
+#. translators: %s: pickup point name and address
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:387 admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:442 admin/class-woocommerce-shopup-venipak-shipping-admin.php:133
+#, php-format
+msgid "Goes to: %s"
+msgstr "Cel: %s"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin.php:134
+msgid "Remove this additional shipment from the order? Print its label first: if Venipak returns a label, the parcel is registered and must not be removed."
+msgstr "Usunąć tę dodatkową przesyłkę z zamówienia? Najpierw wydrukuj jej etykietę: jeśli Venipak zwróci etykietę, przesyłka jest zarejestrowana i nie wolno jej usuwać."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:446
+msgctxt "status of an additional shipment"
+msgid "Sent"
+msgstr "Wysłana"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:483
+msgid "This list has changed. Reload the order."
+msgstr "Ta lista się zmieniła. Odśwież zamówienie."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:160
+msgid "Additional shipments go to the saved point right away."
+msgstr "Dodatkowe przesyłki od razu trafiają do zapisanego punktu."
