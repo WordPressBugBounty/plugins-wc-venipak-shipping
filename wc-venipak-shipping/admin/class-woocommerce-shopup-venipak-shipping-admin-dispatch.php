@@ -1321,6 +1321,9 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
                 $attribute->appendChild($comment_office_no);
                 $comment_call = $document->createElement( 'comment_call', '1' );
                 $attribute->appendChild($comment_call);
+                if (Woocommerce_Shopup_Venipak_Shipping_Public_Four_Hands::order_has_four_hands($order)) {
+                    $attribute->appendChild($document->createElement( 'four_hands', '1' ));
+                }
             }
 
             $shipment_code = $document->createElement( 'shipment_code', $order->get_id() );

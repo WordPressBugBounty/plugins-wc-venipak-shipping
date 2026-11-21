@@ -806,6 +806,30 @@ msgstr "Šis sąrašas pasikeitė. Perkraukite užsakymą."
 msgid "Additional shipments go to the saved point right away."
 msgstr "Papildomos siuntos iškart siunčiamos į išsaugotą tašką."
 
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:53 public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php:70
+msgid "4 hands (carrying) service"
+msgstr "„Keturių rankų“ (užnešimo) paslauga"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:55
+msgid "Let the buyer order it at checkout"
+msgstr "Leisti pirkėjui užsisakyti ją pateikiant užsakymą"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:56
+msgid "Venipak delivers parcels over 25 kg (Lithuania) or 30 kg (Latvia, Estonia) to the door only with this service; without it they are handed over at the courier's vehicle. It is not provided over 75 kg (LT) or 90 kg (LV, EE), and in Latvia and Estonia only in some cities. Use this method's weight limits and shipping zone to offer it where it applies."
+msgstr "Venipak siuntas, sunkesnes nei 25 kg (Lietuvoje) arba 30 kg (Latvijoje, Estijoje), iki durų pristato tik su šia paslauga, kitaip jos perduodamos prie kurjerio automobilio. Sunkesnėms nei 75 kg (LT) arba 90 kg (LV, EE) siuntoms paslauga neteikiama, o Latvijoje ir Estijoje ji teikiama tik kai kuriuose miestuose. Kur ją siūlyti, nustatykite šio pristatymo būdo svorio ribomis ir pristatymo zona."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:60
+msgid "4 hands service fee"
+msgstr "Keturių rankų paslaugos kaina"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:63
+msgid "Added to the order as its own line when the buyer ticks the service. Taxed with the shipping tax class, or at the standard rate when shipping tax is based on cart items."
+msgstr "Pridedama prie užsakymo atskira eilute, kai pirkėjas pažymi paslaugą. Apmokestinama pristatymo mokesčio klase arba standartiniu tarifu, kai pristatymo mokestis skaičiuojamas pagal krepšelio prekes."
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php:74
+msgid "Heavy parcels are delivered to your door with extra help."
+msgstr "Sunkios siuntos pristatomos iki durų su papildoma pagalba."
+
 #~ msgid "Global shipment"
 #~ msgstr "Tarptautinė siunta"
 

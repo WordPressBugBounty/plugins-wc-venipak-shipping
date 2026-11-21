@@ -583,3 +583,27 @@ msgstr "Ta lista się zmieniła. Odśwież zamówienie."
 #: admin/class-woocommerce-shopup-venipak-shipping-admin-order-edit.php:160
 msgid "Additional shipments go to the saved point right away."
 msgstr "Dodatkowe przesyłki od razu trafiają do zapisanego punktu."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:53 public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php:70
+msgid "4 hands (carrying) service"
+msgstr "Usługa „4 ręce” (wniesienie)"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:55
+msgid "Let the buyer order it at checkout"
+msgstr "Pozwól kupującemu zamówić ją przy składaniu zamówienia"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:56
+msgid "Venipak delivers parcels over 25 kg (Lithuania) or 30 kg (Latvia, Estonia) to the door only with this service; without it they are handed over at the courier's vehicle. It is not provided over 75 kg (LT) or 90 kg (LV, EE), and in Latvia and Estonia only in some cities. Use this method's weight limits and shipping zone to offer it where it applies."
+msgstr "Venipak dostarcza paczki powyżej 25 kg (Litwa) lub 30 kg (Łotwa, Estonia) pod drzwi tylko z tą usługą; bez niej są wydawane przy pojeździe kuriera. Usługa nie jest świadczona dla paczek powyżej 75 kg (LT) lub 90 kg (LV, EE), a na Łotwie i w Estonii tylko w niektórych miastach. Użyj limitów wagi i strefy dostawy tej metody, aby oferować ją tam, gdzie ma zastosowanie."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:60
+msgid "4 hands service fee"
+msgstr "Opłata za usługę „4 ręce”"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:63
+msgid "Added to the order as its own line when the buyer ticks the service. Taxed with the shipping tax class, or at the standard rate when shipping tax is based on cart items."
+msgstr "Dodawana do zamówienia jako osobna pozycja, gdy kupujący zaznaczy usługę. Opodatkowana według klasy podatkowej wysyłki lub standardową stawką, gdy podatek od wysyłki zależy od produktów w koszyku."
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php:74
+msgid "Heavy parcels are delivered to your door with extra help."
+msgstr "Ciężkie przesyłki są dostarczane pod drzwi z dodatkową pomocą."

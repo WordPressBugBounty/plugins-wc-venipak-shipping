@@ -750,6 +750,30 @@ msgstr "See loend on muutunud. Laadige tellimus uuesti."
 msgid "Additional shipments go to the saved point right away."
 msgstr "Täiendavad saadetised lähevad kohe salvestatud punkti."
 
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:53 public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php:70
+msgid "4 hands (carrying) service"
+msgstr "Nelja käe teenus"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:55
+msgid "Let the buyer order it at checkout"
+msgstr "Luba ostjal seda tellimuse vormistamisel tellida"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:56
+msgid "Venipak delivers parcels over 25 kg (Lithuania) or 30 kg (Latvia, Estonia) to the door only with this service; without it they are handed over at the courier's vehicle. It is not provided over 75 kg (LT) or 90 kg (LV, EE), and in Latvia and Estonia only in some cities. Use this method's weight limits and shipping zone to offer it where it applies."
+msgstr "Venipak toimetab üle 25 kg (Leedus) või üle 30 kg (Lätis, Eestis) kaaluvad pakid ukseni ainult selle teenusega, muidu antakse need üle kulleri sõiduki juures. Üle 75 kg (LT) või 90 kg (LV, EE) kaaluvatele pakkidele teenust ei osutata ning Lätis ja Eestis osutatakse seda ainult mõnes linnas. Kasutage selle tarneviisi kaalupiiranguid ja tarnetsooni, et määrata, kus seda pakutakse."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:60
+msgid "4 hands service fee"
+msgstr "Nelja käe teenuse hind"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-courier.php:63
+msgid "Added to the order as its own line when the buyer ticks the service. Taxed with the shipping tax class, or at the standard rate when shipping tax is based on cart items."
+msgstr "Lisatakse tellimusele eraldi reana, kui ostja teenuse märgib. Maksustatakse kohaletoimetamise maksuklassi alusel või standardmääraga, kui kohaletoimetamise maks põhineb ostukorvi toodetel."
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php:74
+msgid "Heavy parcels are delivered to your door with extra help."
+msgstr "Rasked pakid toimetatakse ukseni lisaabiga."
+
 #~ msgid "Global shipment"
 #~ msgstr "Rahvusvaheline saadetis"
 

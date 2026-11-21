@@ -137,6 +137,7 @@ class Woocommerce_Shopup_Venipak_Shipping {
 		 */
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'public/class-woocommerce-shopup-venipak-shipping-public.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'public/class-woocommerce-shopup-venipak-shipping-public-courier-checkout.php';
+		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'public/class-woocommerce-shopup-venipak-shipping-public-pickup-checkout.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'public/class-woocommerce-shopup-venipak-shipping-public-email.php';
 
@@ -254,6 +255,7 @@ class Woocommerce_Shopup_Venipak_Shipping {
 		}
 
 		$plugin_public_courier_checkout = new Woocommerce_Shopup_Venipak_Shipping_Public_Courier_Checkout( $this->get_plugin_name(), $this->get_version(), $this->settings );
+		$plugin_public_four_hands = new Woocommerce_Shopup_Venipak_Shipping_Public_Four_Hands();
 		$plugin_public_pickup_checkout = new Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout( $this->get_plugin_name(), $this->get_version(), $this->settings );
 		$plugin_public_email = new Woocommerce_Shopup_Venipak_Shipping_Public_Email( $this->get_plugin_name(), $this->get_version(), $this->settings );
 
@@ -261,6 +263,15 @@ class Woocommerce_Shopup_Venipak_Shipping {
 		$this->loader->add_filter( 'woocommerce_package_rates', $plugin_public, 'show_pickup_if_product_included_in_locker', 10, 2 );
 		$this->loader->add_action( 'woocommerce_after_shipping_rate', $plugin_public_courier_checkout, 'add_venipak_shipping_courier_options', 20, 2 );
 		$this->loader->add_action( 'woocommerce_checkout_update_order_meta', $plugin_public_courier_checkout, 'add_venipak_shipping_courier_update_order_meta', 10, 2 );
+
+		$this->loader->add_action( 'woocommerce_after_shipping_rate', $plugin_public_four_hands, 'render_checkbox', 21, 2 );
+		$this->loader->add_action( 'woocommerce_checkout_update_order_review', $plugin_public_four_hands, 'remember_choice_from_order_review', 10, 1 );
+		$this->loader->add_action( 'woocommerce_checkout_process', $plugin_public_four_hands, 'remember_choice_from_checkout_form', 10, 0 );
+		$this->loader->add_action( 'woocommerce_blocks_loaded', $plugin_public_four_hands, 'register_store_api', 10, 0 );
+		$this->loader->add_action( 'woocommerce_cart_calculate_fees', $plugin_public_four_hands, 'add_fee_to_cart', 10, 1 );
+		$this->loader->add_action( 'woocommerce_checkout_create_order_fee_item', $plugin_public_four_hands, 'stamp_order_fee_item', 10, 2 );
+		$this->loader->add_action( 'woocommerce_cart_emptied', $plugin_public_four_hands, 'forget_choice', 10, 0 );
+		$this->loader->add_action( 'woocommerce_cart_item_removed', $plugin_public_four_hands, 'forget_choice_when_cart_is_empty', 10, 2 );
 
 		if ( $plugin_public_pickup_checkout->get_pickup_position() === 'inline' ) {
 			$this->loader->add_action( 'woocommerce_after_shipping_rate', $plugin_public_pickup_checkout, 'add_venipak_shipping_pickup_options_inline', 20, 2 );

@@ -49,6 +49,19 @@ class WC_Shopup_Venipak_Shipping_Courier_Method extends WC_Shipping_Method {
           'type'        => 'price',
           'placeholder' => wc_format_localized_price(0)
       ],
+      'four_hands_enabled'           => [
+          'title'       => __('4 hands (carrying) service', 'woocommerce-shopup-venipak-shipping'),
+          'type'        => 'checkbox',
+          'label'       => __('Let the buyer order it at checkout', 'woocommerce-shopup-venipak-shipping'),
+          'description' => __("Venipak delivers parcels over 25 kg (Lithuania) or 30 kg (Latvia, Estonia) to the door only with this service; without it they are handed over at the courier's vehicle. It is not provided over 75 kg (LT) or 90 kg (LV, EE), and in Latvia and Estonia only in some cities. Use this method's weight limits and shipping zone to offer it where it applies.", 'woocommerce-shopup-venipak-shipping'),
+          'default'     => 'no'
+      ],
+      'four_hands_fee'               => [
+          'title'       => __('4 hands service fee', 'woocommerce-shopup-venipak-shipping'),
+          'type'        => 'price',
+          'placeholder' => wc_format_localized_price(0),
+          'description' => __('Added to the order as its own line when the buyer ticks the service. Taxed with the shipping tax class, or at the standard rate when shipping tax is based on cart items.', 'woocommerce-shopup-venipak-shipping')
+      ],
       'minimum_weight'               => [
           'title'       => __('Minimum weight', 'woocommerce-shopup-venipak-shipping'),
           'type'        => 'price',

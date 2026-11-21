@@ -4,7 +4,7 @@ Tags: Venipak
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.28.1
+Stable tag: 1.29.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,6 +15,7 @@ A Venipak delivery method plugin for WooCommerce. Provides delivery via courier 
 * Delivery to customer address.
 * Delivery to Venipak pickup points and lockers. A pickup map is displayed during checkout for user convenience.
 * Cash on delivery (COD) service for collection of money by cash or card.
+* Venipak 4 hands (carrying) service for heavy parcels delivered by courier, ordered by the buyer at checkout.
 * To use this extension, you must have an active contract with Venipak. https://www.venipak.com/
 * Additionally, you must have user credentials for the Venipak API. Please contact Venipak sales. https://www.venipak.com/
 
@@ -30,6 +31,9 @@ Support: https://www.venipak.com/
 == Screenshots ==
 
 == Changelog ==
+
+= 1.29.0 =
+* New: Venipak 4 hands (carrying) service. Turn it on and set its price in a Venipak courier method's settings; the buyer can then order it at checkout (classic and block checkout). The price is added to the order as its own line and the shipment is sent to Venipak with the service. Offered for deliveries to Lithuania, Latvia and Estonia
 
 = 1.28.1 =
 * Fix: After a pickup point order is dispatched on the order page, "Add additional shipment" appears right away, without reloading the page

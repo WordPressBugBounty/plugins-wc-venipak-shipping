@@ -168,3 +168,29 @@ ul#shipping_method li:has(.venipak-pickup-wrapper) {
     background-color: #fff;
     border: 1px solid #9339f2;
 }
+
+/* "4 hands (carrying) service" checkbox under the courier rate, classic and block checkout.
+   The whole label is the tap target. */
+.venipak-four-hands {
+    clear: both;
+    padding: 5px 0;
+}
+
+.venipak-four-hands label,
+.woocommerce ul#shipping_method li .venipak-four-hands label { /* WooCommerce's own rule makes these labels inline */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.venipak-four-hands label input[type="checkbox"] {
+    flex: none; /* a long label wraps beside the box instead of squeezing it */
+}
+
+.venipak-four-hands-description {
+    display: block;
+    color: inherit;
+    opacity: .75;
+}
