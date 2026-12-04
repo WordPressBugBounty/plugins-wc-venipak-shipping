@@ -49,6 +49,13 @@ class WC_Shopup_Venipak_Shipping_Pickup_Method extends WC_Shipping_Method {
           'type'        => 'price',
           'placeholder' => wc_format_localized_price(0)
       ],
+      // Charged at checkout by public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php.
+      'remote_area_fee'              => [
+          'title'       => __('Surcharge for pickup points in remote areas', 'woocommerce-shopup-venipak-shipping'),
+          'type'        => 'price',
+          'placeholder' => wc_format_localized_price(0),
+          'description' => __('Added to the order when the buyer chooses a pickup point on the Curonian Spit (Neringa, Lithuania) or the Estonian islands (Saaremaa, Hiiumaa, Muhu), where Venipak charges more. Free shipping does not remove it. Leave empty for no surcharge.', 'woocommerce-shopup-venipak-shipping'),
+      ],
       'minimum_weight'               => [
           'title'       => __('Minimum weight', 'woocommerce-shopup-venipak-shipping'),
           'type'        => 'price',

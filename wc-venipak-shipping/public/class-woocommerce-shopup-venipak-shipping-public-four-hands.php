@@ -74,12 +74,6 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Four_Hands {
 		return __( 'Heavy parcels are delivered to your door with extra help.', 'woocommerce-shopup-venipak-shipping' );
 	}
 
-	/** The delivery fee's tax class, but a fee has no cart items to inherit one from ('inherit'), so it takes the standard class. */
-	private static function fee_tax_class() {
-		$tax_class = get_option( 'woocommerce_shipping_tax_class' );
-		return 'inherit' === $tax_class ? '' : (string) $tax_class;
-	}
-
 	/**
 	 * The fee as the cart totals show it: with tax added when the cart displays prices including tax.
 	 * Same arithmetic as WC_Cart_Totals::get_fees_from_cart(): in cents, each rate's tax rounded, or the price is a cent off.
@@ -89,7 +83,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Four_Hands {
 			return $fee;
 		}
 		$fee_in_cents = wc_add_number_precision( $fee );
-		$taxes = WC_Tax::calc_tax( $fee_in_cents, WC_Tax::get_rates( self::fee_tax_class(), WC()->customer ), false );
+		$taxes = WC_Tax::calc_tax( $fee_in_cents, WC_Tax::get_rates( venipak_fee_tax_class(), WC()->customer ), false );
 		if ( 'yes' !== get_option( 'woocommerce_tax_round_at_subtotal' ) ) {
 			$taxes = array_map( function ( $tax ) {
 				return wc_round_tax_total( $tax, 0 );
@@ -216,7 +210,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Four_Hands {
 			'name' => self::service_name(),
 			'amount' => $offer['fee'],
 			'taxable' => wc_tax_enabled(),
-			'tax_class' => self::fee_tax_class(),
+			'tax_class' => venipak_fee_tax_class(),
 		) );
 	}
 

@@ -607,3 +607,29 @@ msgstr "Dodawana do zamówienia jako osobna pozycja, gdy kupujący zaznaczy usł
 #: public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php:74
 msgid "Heavy parcels are delivered to your door with extra help."
 msgstr "Ciężkie przesyłki są dostarczane pod drzwi z dodatkową pomocą."
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-pickup.php:54
+msgid "Surcharge for pickup points in remote areas"
+msgstr "Dopłata za punkty odbioru w odległych rejonach"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-pickup.php:57
+msgid "Added to the order when the buyer chooses a pickup point on the Curonian Spit (Neringa, Lithuania) or the Estonian islands (Saaremaa, Hiiumaa, Muhu), where Venipak charges more. Free shipping does not remove it. Leave empty for no surcharge."
+msgstr "Dodawana do zamówienia, gdy kupujący wybierze punkt odbioru na Mierzei Kurońskiej (Neringa, Litwa) lub na wyspach estońskich (Sarema, Hiuma, Muhu), gdzie Venipak pobiera wyższą opłatę. Darmowa dostawa jej nie usuwa. Pozostaw puste, aby nie naliczać dopłaty."
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:67
+msgid "Curonian Spit"
+msgstr "Mierzeja Kurońska"
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:69
+msgid "Estonian islands"
+msgstr "Wyspy estońskie"
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:139
+msgid "The delivery price changed for the selected pickup point. Please check the order total and place the order again."
+msgstr "Cena dostawy do wybranego punktu odbioru zmieniła się. Sprawdź kwotę zamówienia i złóż zamówienie ponownie."
+
+#. translators: %s: the area's name, "Curonian Spit" or "Estonian islands"
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:247
+#, php-format
+msgid "Remote area surcharge: %s"
+msgstr "Dopłata za dostawę w odległy rejon: %s"

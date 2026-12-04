@@ -13,19 +13,53 @@
     return div.innerHTML;
   }
 
-  $(document).ajaxSend(function (event, jqXHR, settings) {
-    // Check if this is the WooCommerce checkout request
-    if (settings.url.includes('wc-ajax=checkout')) {
-      // Parse the current data payload
-      const selectNode = $('select[name="venipak_pickup_point"]');
+  // Whether the point the server was last told about (by an order review refresh or a submit) is in a remote area.
+  // The server prices the order by that point, and only moving in or out of a remote area changes the price.
+  let lastSentPointIsRemote = false;
 
-      // Add the custom field to the payload
-      if (selectNode.length) {
-        const data = settings.data ? settings.data.split('&') : [];
-        const value = selectNode.val();
-        data.push('venipak_pickup_point=' + encodeURIComponent(value));
-        settings.data = data.join('&');
-      }
+  // The selected point is kept in localStorage ('lspp'), so the select comes back with it after an order review
+  // refresh, which renders it anew, with or without the map.
+  function rememberSelection(value) {
+    localStorage.setItem('lspp', value);
+  }
+
+  // The remote_area flag the server put on each point of the list.
+  function isRemoteAreaPoint(value) {
+    const points = window.venipakShipping.pickupPoints || [];
+    return points.some((point) => String(point.id) === String(value) && point.remote_area);
+  }
+
+  // The classic checkout sends the selected point with every submit, and with every order review refresh once one
+  // is selected (while the list loads the select is empty and the server keeps the point it has).
+  $(document).ajaxSend(function (event, jqXHR, settings) {
+    const selectNode = $('select[name="venipak_pickup_point"]');
+    if (!selectNode.length) return;
+    const value = selectNode.val() || '';
+    const isSubmit = settings.url.includes('wc-ajax=checkout');
+    const isRefresh = settings.url.includes('wc-ajax=update_order_review');
+    const sendsPoint = isSubmit || (isRefresh && value !== '');
+    if (!sendsPoint) return;
+
+    const data = settings.data ? settings.data.split('&') : [];
+    data.push('venipak_pickup_point=' + encodeURIComponent(value));
+    settings.data = data.join('&');
+    if (value) {
+      lastSentPointIsRemote = isRemoteAreaPoint(value);
+      // A submit refused for a changed price refreshes the order review: the select must come back with this point.
+      rememberSelection(value);
+    }
+  });
+
+  // Every selection (the list, or a map marker) is remembered. The totals are refreshed only when the pick can change
+  // the price: the chosen pickup method has a remote area surcharge (the template marks the select) and the point
+  // moves in or out of a remote area. Each refresh redraws the picker and its map, so it is not done for nothing.
+  // Restoring the selection after a refresh triggers change again, but then nothing is new.
+  $(document).on('change', 'select.venipak_pickup_point', function () {
+    const value = $(this).val() || '';
+    if (!value) return;
+    rememberSelection(value);
+    if ($(this).attr('data-remote-area-fee') === '1' && isRemoteAreaPoint(value) !== lastSentPointIsRemote) {
+      $(document.body).trigger('update_checkout');
     }
   });
 
@@ -105,6 +139,8 @@
       const lspp = localStorage.getItem('lspp');
       const map = window.venipakShipping.map;
       if (map && lspp && window.venipakShipping.markers.has(+lspp)) {
+        // The order review refresh renders the info box anew, empty.
+        setSelectedPickupInfo(pickupPointsCollection.find(row => row.id === +lspp));
         window.venipakShipping.activeMarker = window.venipakShipping.markers.get(+lspp);
         map.setCenter(window.venipakShipping.activeMarker.getPosition());
         map.setZoom(15);
@@ -326,7 +362,7 @@
       result += getWorkingHours(working_hours);
     }
     $('#selected-pickup-info').html(result);
-    localStorage.setItem('lspp', id);
+    rememberSelection(id);
   }
 
   async function findAddressByInputText() {
@@ -454,7 +490,7 @@
 
   function fetchPickupPoints() {
     return new Promise((resolve, reject) => {
-      if (window.venipakShipping.pickupPoints && $('#billing_country').val() === window.venipakShipping.selectedCountry) return resolve(window.venipakShipping.pickupPoints);
+      if (window.venipakShipping.pickupPoints && shippingCountry() === window.venipakShipping.selectedCountry) return resolve(window.venipakShipping.pickupPoints);
 
       // Show loading if select exists
       if ($('.venipak_pickup_point').length && $('.venipak_pickup_point').hasClass('select2-hidden-accessible')) {
@@ -463,12 +499,17 @@
       
       $.get(window.adminUrl + 'admin-ajax.php', { 'action': 'woocommerce_venipak_shipping_pickup_points' }, function(data) {
         window.venipakShipping.pickupPoints = data;
-        window.venipakShipping.selectedCountry = $('#billing_country').val();
+        window.venipakShipping.selectedCountry = shippingCountry();
         return resolve(window.venipakShipping.pickupPoints);
       }, 'json').fail(function() {
         hidePickupListLoading();
       });
     });
+  }
+
+  // The server lists the points of the shipping country: the billing country unless "Ship to a different address?" is ticked.
+  function shippingCountry() {
+    return $('#ship-to-different-address-checkbox').is(':checked') ? $('#shipping_country').val() : $('#billing_country').val();
   }
 
   function fetchCheckoutSettings() {

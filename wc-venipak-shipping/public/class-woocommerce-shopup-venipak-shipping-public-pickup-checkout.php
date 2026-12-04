@@ -112,7 +112,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 		if (in_array('shopup_venipak_shipping_pickup_method', wc_get_chosen_shipping_method_ids())) {
 			wc_get_template(
 				'woocommerce/checkout/venipak-shipping-terminals.php',
-				array(),
+				self::pickup_template_args(),
 				'',
 				untrailingslashit( plugin_dir_path( __FILE__ ) ) . '/' );
 		}
@@ -134,9 +134,19 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 
 		wc_get_template(
 			'woocommerce/checkout/venipak-shipping-terminals-inline.php',
-			array(),
+			self::pickup_template_args(),
 			'',
 			untrailingslashit( plugin_dir_path( __FILE__ ) ) . '/' );
+	}
+
+	/**
+	 * What both picker templates print: whether a pick can change the price (the chosen pickup method has a remote
+	 * area surcharge). Only then does the picker refresh the order review, which redraws it and its map.
+	 *
+	 * @since    1.30.0
+	 */
+	private static function pickup_template_args() {
+		return array( 'has_remote_area_fee' => Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::chosen_pickup_surcharge_setting() > 0 );
 	}
 
 	/**
@@ -169,6 +179,12 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 		$body = $request->get_body();
 		$fields = json_decode($body, true);  
 		$submitted = isset($fields['shipping_address']['venipak_pickup_point']) ? $fields['shipping_address']['venipak_pickup_point'] : null;
+		// The checkout's data store can drop the point from the address it sends (it takes the server's address
+		// after a cart update) while the session still charges the remote area surcharge for it. The session holds
+		// what the buyer chose last, so an order never carries the surcharge without its point.
+		if ($submitted === null || $submitted === '') {
+			$submitted = Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::chosen_point_id() ?: $submitted;
+		}
 		self::save_checkout_pickup($order, $submitted);
 	}
 
@@ -200,13 +216,41 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 	 * anything else (a whole point as JSON, say) would be shown on the order screen and in
 	 * emails as if it came from Venipak, so it never reaches the order.
 	 * The block checkout sends the id as a JSON number, the classic checkout as a string.
+	 * The remote area surcharge reads the buyer's choice through this too.
 	 *
 	 * @since    1.27.0
 	 */
-	private static function submitted_pickup_point_id( $value ) {
+	public static function submitted_pickup_point_id( $value ) {
 		if ( ! is_string( $value ) && ! is_int( $value ) ) return '';
 		$value = trim( (string) $value );
 		return ctype_digit( $value ) ? $value : '';
+	}
+
+	/**
+	 * On woocommerce_after_checkout_validation, when the posted address is already the customer's: a point of another
+	 * country than the shipping address is refused. The buyer chose it before changing the country (or the form was
+	 * edited), and the remote area surcharge applies only in the point's own country. A point the feed does not know
+	 * is let through, like everywhere else in the checkout.
+	 *
+	 * @since    1.30.0
+	 */
+	public function validate_pickup_point_country( $data, $errors ) {
+		if ( ! Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::chosen_pickup_instance_id() || ! isset( $_POST['venipak_pickup_point'] ) ) return;
+		if ( self::is_point_outside_country( wp_unslash( $_POST['venipak_pickup_point'] ), WC()->customer->get_shipping_country() ) ) {
+			$errors->add( 'validation', __( 'Select pickup point', 'woocommerce-shopup-venipak-shipping' ) );
+		}
+	}
+
+	/**
+	 * True when a submitted point is in the feed under another country than $country. Not a point id, or not in the
+	 * feed: false (the "Select pickup point" check deals with the first).
+	 *
+	 * @since    1.30.0
+	 */
+	public static function is_point_outside_country( $submitted, $country ) {
+		$point_id = self::submitted_pickup_point_id( $submitted );
+		$point = $point_id === '' ? false : venipak_find_pickup_by_id( $point_id );
+		return $point && (string) $point['country'] !== (string) $country;
 	}
 
 	/**
@@ -340,6 +384,10 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 		// Cast: venipak_fetch_pickups(null) would return every country instead of none.
 		$country = (string) WC()->customer->get_shipping_country();
 		$result = $this->filter_pickup_points_by_type( venipak_fetch_pickups( $country ), $pickup_type );
+		// The classic checkout refreshes its totals only for a pick that moves in or out of a remote area.
+		foreach ( $result as $index => $point ) {
+			$result[ $index ]['remote_area'] = Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::area_of_point( $point ) !== '';
+		}
 		echo json_encode($result);
 		wp_die();
 	}

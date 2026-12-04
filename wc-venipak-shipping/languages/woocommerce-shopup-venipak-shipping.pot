@@ -826,3 +826,29 @@ msgstr ""
 #: public/class-woocommerce-shopup-venipak-shipping-public-four-hands.php:74
 msgid "Heavy parcels are delivered to your door with extra help."
 msgstr ""
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-pickup.php:54
+msgid "Surcharge for pickup points in remote areas"
+msgstr ""
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-pickup.php:57
+msgid "Added to the order when the buyer chooses a pickup point on the Curonian Spit (Neringa, Lithuania) or the Estonian islands (Saaremaa, Hiiumaa, Muhu), where Venipak charges more. Free shipping does not remove it. Leave empty for no surcharge."
+msgstr ""
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:67
+msgid "Curonian Spit"
+msgstr ""
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:69
+msgid "Estonian islands"
+msgstr ""
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:139
+msgid "The delivery price changed for the selected pickup point. Please check the order total and place the order again."
+msgstr ""
+
+#. translators: %s: the area's name, "Curonian Spit" or "Estonian islands"
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:247
+#, php-format
+msgid "Remote area surcharge: %s"
+msgstr ""

@@ -830,6 +830,32 @@ msgstr "Pridedama prie užsakymo atskira eilute, kai pirkėjas pažymi paslaugą
 msgid "Heavy parcels are delivered to your door with extra help."
 msgstr "Sunkios siuntos pristatomos iki durų su papildoma pagalba."
 
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-pickup.php:54
+msgid "Surcharge for pickup points in remote areas"
+msgstr "Priemoka už atsiėmimo taškus atokiose vietovėse"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-pickup.php:57
+msgid "Added to the order when the buyer chooses a pickup point on the Curonian Spit (Neringa, Lithuania) or the Estonian islands (Saaremaa, Hiiumaa, Muhu), where Venipak charges more. Free shipping does not remove it. Leave empty for no surcharge."
+msgstr "Pridedama prie užsakymo, kai pirkėjas pasirenka atsiėmimo tašką Kuršių nerijoje (Neringa, Lietuva) arba Estijos salose (Saremos, Hyjumos, Muhu salos), kur Venipak taiko didesnę kainą. Nemokamas pristatymas jos nepanaikina. Palikite tuščią, jei priemokos nėra."
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:67
+msgid "Curonian Spit"
+msgstr "Kuršių nerija"
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:69
+msgid "Estonian islands"
+msgstr "Estijos salos"
+
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:139
+msgid "The delivery price changed for the selected pickup point. Please check the order total and place the order again."
+msgstr "Pristatymo kaina pasikeitė pasirinktam atsiėmimo taškui. Patikrinkite užsakymo sumą ir pateikite užsakymą dar kartą."
+
+#. translators: %s: the area's name, "Curonian Spit" or "Estonian islands"
+#: public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php:247
+#, php-format
+msgid "Remote area surcharge: %s"
+msgstr "Priemoka už pristatymą į atokią vietovę: %s"
+
 #~ msgid "Global shipment"
 #~ msgstr "Tarptautinė siunta"
 

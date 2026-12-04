@@ -4,7 +4,7 @@ Tags: Venipak
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.29.0
+Stable tag: 1.30.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,10 @@ Support: https://www.venipak.com/
 == Screenshots ==
 
 == Changelog ==
+
+= 1.30.0 =
+* New: Surcharge for pickup points in remote areas. Set it in a Venipak pickup method's settings; when the buyer chooses a pickup point on the Curonian Spit (Neringa, Lithuania) or the Estonian islands (Saaremaa, Hiiumaa, Muhu), where Venipak charges more, it is added to the order as its own line (classic and block checkout). Free shipping does not remove it
+* Fix: The pickup point list at checkout follows the shipping country, also when the buyer ships to a different address than the billing one
 
 = 1.29.0 =
 * New: Venipak 4 hands (carrying) service. Turn it on and set its price in a Venipak courier method's settings; the buyer can then order it at checkout (classic and block checkout). The price is added to the order as its own line and the shipment is sent to Venipak with the service. Offered for deliveries to Lithuania, Latvia and Estonia
