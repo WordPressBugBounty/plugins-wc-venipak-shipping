@@ -4,7 +4,7 @@ Tags: Venipak
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.30.0
+Stable tag: 1.31.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,11 @@ Support: https://www.venipak.com/
 == Screenshots ==
 
 == Changelog ==
+
+= 1.31.0 =
+* New: The buyer gets the tracking number of every additional shipment. When Venipak accepts an additional shipment of a pickup point order (the second box), the order gets a customer note with its tracking number and link; WooCommerce emails it to the buyer and shows it under the order in My Account. To stop these emails, turn off the "Customer note" email in WooCommerce > Settings > Emails
+* New: Order emails and the [venipak_tracking] shortcode list the tracking numbers of all the order's shipments
+* Fix: The [venipak_tracking] shortcode links to the same tracking page as the emails and escapes its output
 
 = 1.30.0 =
 * New: Surcharge for pickup points in remote areas. Set it in a Venipak pickup method's settings; when the buyer chooses a pickup point on the Curonian Spit (Neringa, Lithuania) or the Estonian islands (Saaremaa, Hiiumaa, Muhu), where Venipak charges more, it is added to the order as its own line (classic and block checkout). Free shipping does not remove it

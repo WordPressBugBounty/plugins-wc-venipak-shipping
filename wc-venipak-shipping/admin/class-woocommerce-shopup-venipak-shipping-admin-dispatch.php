@@ -693,7 +693,22 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch {
             $note = sprintf( __( 'Additional Venipak shipment to %1$s: %2$s.', 'woocommerce-shopup-venipak-shipping' ), $point_title, $pack_numbers );
         }
         $order->add_order_note( $note );
+        self::notify_customer_of_additional_shipment( $order, $shipment );
         return array( 'status' => 'ok' );
+    }
+
+    /**
+     * Tells the buyer about the extra parcel: a customer note, which WooCommerce also emails and shows
+     * under the order in My Account. Called once per record, when it turns 'sent', after that is saved.
+     * The text follows the shop's language, not the language of the admin who clicked.
+     */
+    public static function notify_customer_of_additional_shipment( $order, $shipment ) {
+        $pack_number = $shipment['pack_numbers'][0];
+        wc_switch_to_site_locale();
+        /* translators: 1: pack number; 2: tracking page address */
+        $text = sprintf( __( 'Your order has one more parcel. Tracking number: %1$s. Track it here: %2$s', 'woocommerce-shopup-venipak-shipping' ), $pack_number, Woocommerce_Shopup_Venipak_Shipping_Public_Email::tracking_url( $order, $pack_number ) );
+        wc_restore_locale();
+        $order->add_order_note( $text, 1 );
     }
 
     /**

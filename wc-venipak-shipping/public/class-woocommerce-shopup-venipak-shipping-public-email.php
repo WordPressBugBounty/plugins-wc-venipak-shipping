@@ -68,6 +68,48 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Email {
 	 * @since    1.0.0
 	 */
 	public function add_venipak_shipping_tracking_number( $order, $sent_to_admin, $plain_text, $email ) {
+		$gls_tracking_number = $order->get_meta('venipak_gls');
+		if ($gls_tracking_number) {
+    		echo '<p>' . __( 'Your tracking order code number:', 'woocommerce-shopup-venipak-shipping' ) . ' ' . esc_html( $gls_tracking_number ) . '</p>';
+		} else {
+			$venipak_shipping_order_data = json_decode($order->get_meta('venipak_shipping_order_data'), true);
+      // An order can carry this meta without ever having been dispatched — a failed dispatch
+      // writes it too. Testing the array alone would email a tracking link with no code in it.
+      if ($venipak_shipping_order_data && !empty($venipak_shipping_order_data['pack_numbers'][0])) {
+        echo self::tracking_link_paragraph( $order, $venipak_shipping_order_data['pack_numbers'][0] );
+      } else {
+        $tracking = $order->get_meta('venipak_shipping_tracking');
+        if ($tracking) {
+          echo self::tracking_link_paragraph( $order, $this->settings->format_pack_number($tracking) );
+        }
+      }
+		}
+
+		// The buyer gets the code of every additional shipment Venipak confirmed. 'sending' and 'unclear'
+		// ones are left out: they may not exist at Venipak, and a code that tracks nothing only confuses.
+		foreach ( self::sent_additional_pack_numbers( $order ) as $pack_number ) {
+			echo self::tracking_link_paragraph( $order, $pack_number );
+		}
+	}
+
+	/**
+	 * Pack numbers of the order's additional shipments that Venipak accepted, in the order they were added.
+	 */
+	public static function sent_additional_pack_numbers( $order ) {
+		$pack_numbers = array();
+		foreach ( Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::get_additional_shipments( $order ) as $shipment ) {
+			if ( $shipment['status'] === 'sent' ) {
+				$pack_numbers[] = $shipment['pack_numbers'][0];
+			}
+		}
+		return $pack_numbers;
+	}
+
+	/**
+	 * Venipak's tracking page for a pack number, in the language of the delivery country (billing
+	 * country when there is no shipping address), English for the rest.
+	 */
+	public static function tracking_url( $order, $pack_number ) {
 		$country = $order->get_shipping_country() ? $order->get_shipping_country() : $order->get_billing_country();
 
 		switch ($country) {
@@ -83,30 +125,14 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Email {
 			default:
 				$domain = 'lt/en/';
 		}
-		$gls_tracking_number = $order->get_meta('venipak_gls');
-		if ($gls_tracking_number) {
-    		echo '<p>' . __( 'Your tracking order code number:', 'woocommerce-shopup-venipak-shipping' ) . ' ' . esc_html( $gls_tracking_number ) . '</p>';
-		} else {
-			$venipak_shipping_order_data = json_decode($order->get_meta('venipak_shipping_order_data'), true);
-      // An order can carry this meta without ever having been dispatched — a failed dispatch
-      // writes it too. Testing the array alone would email a tracking link with no code in it.
-      if ($venipak_shipping_order_data && !empty($venipak_shipping_order_data['pack_numbers'][0])) {
-        $this->print_tracking_link( $domain, $venipak_shipping_order_data['pack_numbers'][0] );
-      } else {
-        $tracking = $order->get_meta('venipak_shipping_tracking');
-        if ($tracking) {
-          $this->print_tracking_link( $domain, $this->settings->format_pack_number($tracking) );
-        }
-      }
-		}
+		return 'https://venipak.' . $domain . '/tracking/track/' . rawurlencode( $pack_number ) . '/';
 	}
 
 	/**
 	 * The pack number comes from Venipak, so it is escaped like any outside text.
 	 */
-	private function print_tracking_link( $domain, $tracking_code ) {
-		$url = 'https://venipak.' . $domain . '/tracking/track/' . rawurlencode( $tracking_code ) . '/';
-		echo '<p>' . __( 'Your tracking order code ', 'woocommerce-shopup-venipak-shipping' ) . ' <a href="' . esc_url( $url ) . '">' . esc_html( $tracking_code ) . '</a></p>';
+	public static function tracking_link_paragraph( $order, $pack_number ) {
+		return '<p>' . __( 'Your tracking order code ', 'woocommerce-shopup-venipak-shipping' ) . ' <a href="' . esc_url( self::tracking_url( $order, $pack_number ) ) . '">' . esc_html( $pack_number ) . '</a></p>';
 	}
 
 	/**

@@ -800,6 +800,12 @@ msgstr "Izvēlētajam saņemšanas punktam mainījās piegādes cena. Lūdzu, p�
 msgid "Remote area surcharge: %s"
 msgstr "Piemaksa par piegādi uz attālu apvidu: %s"
 
+#. translators: 1: pack number; 2: tracking page address
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:709
+#, php-format
+msgid "Your order has one more parcel. Tracking number: %1$s. Track it here: %2$s"
+msgstr "Jūsu pasūtījumam ir vēl viens sūtījums. Sūtījuma numurs: %1$s. Izsekot sūtījumu: %2$s"
+
 #~ msgid "Global shipment"
 #~ msgstr "Starptautiskais sūtījums"
 

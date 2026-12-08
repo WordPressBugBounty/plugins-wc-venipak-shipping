@@ -173,27 +173,17 @@ class Woocommerce_Shopup_Venipak_Shipping_Public {
 		// Retrieve Venipak shipping order data from the order meta
 		$venipak_shipping_order_data = json_decode( $order->get_meta( 'venipak_shipping_order_data' ), true );
 
+		$pack_numbers = array();
 		if ( $venipak_shipping_order_data && isset( $venipak_shipping_order_data['pack_numbers'][0] ) ) {
-			$pack_number = $venipak_shipping_order_data['pack_numbers'][0];
-			
-			// Get the shipping country from the order
-			$shipping_country = $order->get_shipping_country();
-			
-			// Determine the domain based on the shipping country
-			$domain = 'com'; // Default to 'com'
-			if ( $shipping_country === 'LT' ) {
-				$domain = 'lt';
-			} elseif ( $shipping_country === 'LV' ) {
-				$domain = 'lv';
-			} elseif ( $shipping_country === 'EE' ) {
-				$domain = 'ee';
-			}
-
-			// Return the tracking link HTML
-			return '<p>' . __( 'Your tracking order code ', 'woocommerce-shopup-venipak-shipping' ) . ' <a href="https://venipak.' . $domain . '/tracking/track/' . $pack_number . '/">' . $pack_number . '</a></p>';
+			$pack_numbers[] = $venipak_shipping_order_data['pack_numbers'][0];
 		}
+		$pack_numbers = array_merge( $pack_numbers, Woocommerce_Shopup_Venipak_Shipping_Public_Email::sent_additional_pack_numbers( $order ) );
 
-		return ''; // Return nothing if no shipping data is available
+		$links = '';
+		foreach ( $pack_numbers as $pack_number ) {
+			$links .= Woocommerce_Shopup_Venipak_Shipping_Public_Email::tracking_link_paragraph( $order, $pack_number );
+		}
+		return $links; // Empty when there is no shipping data
 	}
 
 	/**

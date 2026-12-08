@@ -800,6 +800,12 @@ msgstr "Valitud pakipunkti tarnehind muutus. Palun kontrollige tellimuse summat 
 msgid "Remote area surcharge: %s"
 msgstr "Kaugema piirkonna lisatasu: %s"
 
+#. translators: 1: pack number; 2: tracking page address
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:709
+#, php-format
+msgid "Your order has one more parcel. Tracking number: %1$s. Track it here: %2$s"
+msgstr "Teie tellimusel on veel üks pakk. Paki number: %1$s. Jälgi pakki: %2$s"
+
 #~ msgid "Global shipment"
 #~ msgstr "Rahvusvaheline saadetis"
 

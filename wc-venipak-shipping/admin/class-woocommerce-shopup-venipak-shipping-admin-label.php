@@ -204,6 +204,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Label {
 				$shipment['status'] = 'sent';
 				$shipment['error_message'] = '';
 				Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::save_additional_shipment( $order, $shipment );
+				Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::notify_customer_of_additional_shipment( $order, $shipment );
 			}
 		} finally {
 			Woocommerce_Shopup_Venipak_Shipping_Admin_Dispatch::unlock_additional_shipments( $order_id );

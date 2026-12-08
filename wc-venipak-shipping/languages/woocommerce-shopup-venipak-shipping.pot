@@ -852,3 +852,9 @@ msgstr ""
 #, php-format
 msgid "Remote area surcharge: %s"
 msgstr ""
+
+#. translators: 1: pack number; 2: tracking page address
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:709
+#, php-format
+msgid "Your order has one more parcel. Tracking number: %1$s. Track it here: %2$s"
+msgstr ""

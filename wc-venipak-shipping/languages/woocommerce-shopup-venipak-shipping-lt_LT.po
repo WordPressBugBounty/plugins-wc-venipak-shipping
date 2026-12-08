@@ -856,6 +856,12 @@ msgstr "Pristatymo kaina pasikeitė pasirinktam atsiėmimo taškui. Patikrinkite
 msgid "Remote area surcharge: %s"
 msgstr "Priemoka už pristatymą į atokią vietovę: %s"
 
+#. translators: 1: pack number; 2: tracking page address
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-dispatch.php:709
+#, php-format
+msgid "Your order has one more parcel. Tracking number: %1$s. Track it here: %2$s"
+msgstr "Jūsų užsakymas turi dar vieną siuntą. Siuntos numeris: %1$s. Sekti siuntą: %2$s"
+
 #~ msgid "Global shipment"
 #~ msgstr "Tarptautinė siunta"
 
