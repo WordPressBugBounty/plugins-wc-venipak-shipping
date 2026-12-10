@@ -49,13 +49,14 @@ class WC_Shopup_Venipak_Shipping_Pickup_Method extends WC_Shipping_Method {
           'type'        => 'price',
           'placeholder' => wc_format_localized_price(0)
       ],
-      // Charged at checkout by public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php.
-      'remote_area_fee'              => [
+      // A heading over one amount per area, the fields added below. Charged at checkout by
+      // public/class-woocommerce-shopup-venipak-shipping-public-remote-area.php.
+      'remote_area_fees_heading'     => [
           'title'       => __('Surcharge for pickup points in remote areas', 'woocommerce-shopup-venipak-shipping'),
-          'type'        => 'price',
-          'placeholder' => wc_format_localized_price(0),
-          'description' => __('Added to the order when the buyer chooses a pickup point on the Curonian Spit (Neringa, Lithuania) or the Estonian islands (Saaremaa, Hiiumaa, Muhu), where Venipak charges more. Free shipping does not remove it. Leave empty for no surcharge.', 'woocommerce-shopup-venipak-shipping'),
+          'type'        => 'title',
+          'description' => __('Venipak charges more for parcels to pickup points in these areas; which of them carry a surcharge depends on your contract with Venipak. The amount is added to the order as its own line when the buyer chooses a pickup point there. Free shipping does not remove it. Leave a field empty for no surcharge.', 'woocommerce-shopup-venipak-shipping'),
       ],
+    ] + $this->remote_area_fee_fields() + [
       'minimum_weight'               => [
           'title'       => __('Minimum weight', 'woocommerce-shopup-venipak-shipping'),
           'type'        => 'price',
@@ -101,7 +102,42 @@ class WC_Shopup_Venipak_Shipping_Pickup_Method extends WC_Shipping_Method {
   }
 
   /**
-   * 
+   * One price field per area of the remote area class's AREAS, keyed by the area's `setting`, in the table's order.
+   * Settings saved before the areas got their own amounts show the single amount of before in every field (the
+   * field's default), which is what the checkout charges until the method is saved. The stored settings are read
+   * raw: get_option() of the method would build these fields again.
+   *
+   * @since    1.31.1
+   */
+  private function remote_area_fee_fields() {
+    $stored_settings = $this->instance_id ? get_option( $this->get_instance_option_key(), [] ) : [];
+    $fields = [];
+    foreach ( Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::AREAS as $area ) {
+      $fields[ $area['setting'] ] = [
+          'title'       => Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::area_name( $area['id'] ),
+          'type'        => 'price',
+          'placeholder' => wc_format_localized_price(0),
+          'default'     => Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::stored_area_amount( $stored_settings, $area['setting'] ),
+      ];
+    }
+    return $fields;
+  }
+
+  /**
+   * WooCommerce fills in the defaults only for settings never saved, and its REST API reads every field straight from
+   * the stored ones. A field added after the last save (the area amounts) or never stored (the heading) would be read
+   * there as missing, with a PHP warning and no value: such fields get their defaults, the values the method uses,
+   * by WooCommerce's own rule for a missing setting (get_field_default).
+   *
+   * @since    1.31.1
+   */
+  public function init_instance_settings() {
+    parent::init_instance_settings();
+    $this->instance_settings += array_map( array( $this, 'get_field_default' ), $this->get_instance_form_fields() );
+  }
+
+  /**
+   *
    *
    * @since    1.14.6
    */

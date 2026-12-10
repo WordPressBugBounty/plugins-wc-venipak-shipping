@@ -4,7 +4,7 @@ Tags: Venipak
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.31.0
+Stable tag: 1.31.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,12 @@ Support: https://www.venipak.com/
 == Screenshots ==
 
 == Changelog ==
+
+= 1.31.1 =
+* New: The surcharge for pickup points in remote areas is set separately for each area: the Curonian Spit, Hiiumaa, and Saaremaa and Muhu. Which areas carry a surcharge depends on your contract with Venipak; leave a field empty for no surcharge there
+* Note: An amount set in an earlier version keeps applying to all three areas, and the three fields show it, until you save the pickup method's settings
+* Fix: Block checkout: when the address sent with the order had lost the pickup point, the point kept from the buyer's choice was not checked for the surcharge. It is now checked like a submitted point; if it costs more than the total shown, the order is refused once with the new total
+* Fix: Reading the pickup method's settings through the WooCommerce REST API logged PHP warnings for recently added fields; it now returns the amounts in use
 
 = 1.31.0 =
 * New: The buyer gets the tracking number of every additional shipment. When Venipak accepts an additional shipment of a pickup point order (the second box), the order gets a customer note with its tracking number and link; WooCommerce emails it to the buyer and shows it under the order in My Account. To stop these emails, turn off the "Customer note" email in WooCommerce > Settings > Emails

@@ -13,9 +13,10 @@
     return div.innerHTML;
   }
 
-  // Whether the point the server was last told about (by an order review refresh or a submit) is in a remote area.
-  // The server prices the order by that point, and only moving in or out of a remote area changes the price.
-  let lastSentPointIsRemote = false;
+  // The remote area of the point the server was last told about (by an order review refresh or a submit), '' when
+  // none. The server prices the order by that point, and each area has its own surcharge, so only a pick in another
+  // area (or in none) can change the price.
+  let lastSentPointArea = '';
 
   // The selected point is kept in localStorage ('lspp'), so the select comes back with it after an order review
   // refresh, which renders it anew, with or without the map.
@@ -23,10 +24,11 @@
     localStorage.setItem('lspp', value);
   }
 
-  // The remote_area flag the server put on each point of the list.
-  function isRemoteAreaPoint(value) {
+  // The remote_area the server put on each point of the list: the id of the point's area, '' when none.
+  function remoteAreaOfPoint(value) {
     const points = window.venipakShipping.pickupPoints || [];
-    return points.some((point) => String(point.id) === String(value) && point.remote_area);
+    const point = points.find((candidate) => String(candidate.id) === String(value));
+    return point ? point.remote_area : '';
   }
 
   // The classic checkout sends the selected point with every submit, and with every order review refresh once one
@@ -44,21 +46,22 @@
     data.push('venipak_pickup_point=' + encodeURIComponent(value));
     settings.data = data.join('&');
     if (value) {
-      lastSentPointIsRemote = isRemoteAreaPoint(value);
+      lastSentPointArea = remoteAreaOfPoint(value);
       // A submit refused for a changed price refreshes the order review: the select must come back with this point.
       rememberSelection(value);
     }
   });
 
   // Every selection (the list, or a map marker) is remembered. The totals are refreshed only when the pick can change
-  // the price: the chosen pickup method has a remote area surcharge (the template marks the select) and the point
-  // moves in or out of a remote area. Each refresh redraws the picker and its map, so it is not done for nothing.
+  // the price: the chosen pickup method has a remote area surcharge (the template marks the select) and the point is
+  // in another area than the one sent last (or in none). Each refresh redraws the picker and its map, so it is not
+  // done for nothing.
   // Restoring the selection after a refresh triggers change again, but then nothing is new.
   $(document).on('change', 'select.venipak_pickup_point', function () {
     const value = $(this).val() || '';
     if (!value) return;
     rememberSelection(value);
-    if ($(this).attr('data-remote-area-fee') === '1' && isRemoteAreaPoint(value) !== lastSentPointIsRemote) {
+    if ($(this).attr('data-remote-area-fee') === '1' && remoteAreaOfPoint(value) !== lastSentPointArea) {
       $(document.body).trigger('update_checkout');
     }
   });
