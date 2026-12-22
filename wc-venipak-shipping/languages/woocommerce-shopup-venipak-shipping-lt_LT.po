@@ -910,3 +910,13 @@ msgstr "Jūsų užsakymas turi dar vieną siuntą. Siuntos numeris: %1$s. Sekti 
 
 #~ msgid "WooCommerce Venipak Shipping"
 #~ msgstr "WooCommerce Venipak pristatymo modulis"
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-pickup.php:72
+msgid "Kilograms. Venipak parcel lockers take up to 25 kg in Lithuania and 30 kg in Latvia and Estonia, so a higher value does not apply there."
+msgstr "Kilogramais. Venipak paštomatai Lietuvoje priima iki 25 kg, Latvijoje ir Estijoje iki 30 kg, todėl didesnė reikšmė ten negalioja."
+
+#. translators: %s: the most the pickup point takes, in kg
+#: public/class-woocommerce-shopup-venipak-shipping-public-pickup-checkout.php:408
+#, php-format
+msgid "up to %s kg"
+msgstr "iki %s kg"

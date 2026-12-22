@@ -4,7 +4,7 @@ Tags: Venipak
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.31.1
+Stable tag: 1.32.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,11 @@ Support: https://www.venipak.com/
 == Screenshots ==
 
 == Changelog ==
+
+= 1.32.0 =
+* Changed: Pickup points that cannot take the parcel are no longer offered. Since 1 August 2026 Venipak takes up to 25 kg into parcel lockers in Lithuania (30 kg in Latvia and Estonia), also when the pickup method's "Maximum weight" is set higher; a lower setting still applies. A point with a smaller limit of its own is left out of the list, too
+* Changed: Both checkouts refuse an order to a chosen point that no longer takes the cart's weight ("Select pickup point")
+* New: On the order screen, a pickup point that does not take the order's weight is marked "up to … kg". It can still be chosen
 
 = 1.31.1 =
 * New: The surcharge for pickup points in remote areas is set separately for each area: the Curonian Spit, Hiiumaa, and Saaremaa and Muhu. Which areas carry a surcharge depends on your contract with Venipak; leave a field empty for no surcharge there

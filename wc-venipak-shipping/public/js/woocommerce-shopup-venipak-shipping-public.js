@@ -66,6 +66,12 @@
     }
   });
 
+  // A refused order can mean the cart changed and a listed point no longer takes it: the next redraw of the picker
+  // asks for the list again instead of using the one kept for this country.
+  $(document).on('checkout_error', function () {
+    window.venipakShipping.selectedCountry = null;
+  });
+
   $(document).ready(function() {
     // Function to handle the appearance of the select element
     function initializeSelect() {

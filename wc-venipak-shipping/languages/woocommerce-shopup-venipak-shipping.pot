@@ -862,3 +862,13 @@ msgstr ""
 #, php-format
 msgid "Your order has one more parcel. Tracking number: %1$s. Track it here: %2$s"
 msgstr ""
+
+#: admin/class-woocommerce-shopup-venipak-shipping-admin-pickup.php:72
+msgid "Kilograms. Venipak parcel lockers take up to 25 kg in Lithuania and 30 kg in Latvia and Estonia, so a higher value does not apply there."
+msgstr ""
+
+#. translators: %s: the most the pickup point takes, in kg
+#: public/class-woocommerce-shopup-venipak-shipping-public-pickup-checkout.php:408
+#, php-format
+msgid "up to %s kg"
+msgstr ""

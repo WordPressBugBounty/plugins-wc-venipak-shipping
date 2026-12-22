@@ -69,8 +69,8 @@ class WC_Shopup_Venipak_Shipping_Pickup_Method extends WC_Shipping_Method {
           'type'        => 'price',
           'default'     => 30,
           'placeholder' => wc_format_localized_price(0),
-          'description' => __('Kilograms', 'woocommerce-shopup-venipak-shipping'),
-          'desc_tip'    => true
+          'description' => __('Kilograms. Venipak parcel lockers take up to 25 kg in Lithuania and 30 kg in Latvia and Estonia, so a higher value does not apply there.', 'woocommerce-shopup-venipak-shipping'),
+          'desc_tip'    => false
       ],
       'min_amount_for_free_shipping' => [
           'title'       => __('Minimum Order Amount For Free Shipping', 'woocommerce-shopup-venipak-shipping'),
@@ -178,10 +178,7 @@ class WC_Shopup_Venipak_Shipping_Pickup_Method extends WC_Shipping_Method {
       }
     }
 
-    $cart_total_weight = WC()->cart->cart_contents_weight;
-    if (get_option('woocommerce_weight_unit') == 'g') {
-        $cart_total_weight /= 1000;
-    }
+    $cart_total_weight = venipak_cart_weight_kg();
 
     switch (get_option( 'woocommerce_dimension_unit' )) {
       case 'm':
@@ -194,7 +191,10 @@ class WC_Shopup_Venipak_Shipping_Pickup_Method extends WC_Shipping_Method {
         $unit_multiplayer = 1;
     }
 
-    $maximum_weight_locker = $this->get_option('maximum_weight') ? $this->get_option('maximum_weight') : 30;
+    $maximum_weight_locker = min(
+      (float) ($this->get_option('maximum_weight') ?: 30),
+      venipak_locker_max_weight($package['destination']['country'])
+    );
     $manimum_weight_locker = $this->get_option('minimum_weight') ? $this->get_option('minimum_weight') : 0;
 		$maximum_weight_pickup = min($maximum_weight_locker, 10);
 		$minimum_weight_pickup = $manimum_weight_locker;

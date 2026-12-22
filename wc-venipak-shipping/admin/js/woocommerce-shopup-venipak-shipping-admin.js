@@ -304,11 +304,15 @@ jQuery(function ($) {
 		// Adding options makes the browser select the first one, so put the current choice back
 		// afterwards (Remove may have been clicked while the list was loading).
 		const choice = chosenId();
+		// The stored point has its option already and select2 keeps that option's text, so its note is added here.
+		points.filter(point => point.weight_note).forEach(point => {
+			select.find(`option[value="${point.id}"]`).text((index, text) => `${text} (${point.weight_note})`);
+		});
 		select.select2({
 			width: '100%',
 			data: points.map(point => ({
 				id: point.id,
-				text: `${point.name}, ${point.address}, ${point.city}, ${point.zip}`,
+				text: `${point.name}, ${point.address}, ${point.city}, ${point.zip}` + (point.weight_note ? ` (${point.weight_note})` : ''),
 			})),
 		});
 		setSelect(choice);

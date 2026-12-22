@@ -743,7 +743,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 		return $pack_collection;
 	}
 
-	public function get_venipak_weight($order) {
+	public static function get_venipak_weight($order) {
 		$order_data = json_decode($order->get_meta('venipak_shipping_order_data'), true);
 		if ($order_data && isset($order_data['status']) && $order_data['status'] === 'sent') {
 			return $order_data['weight'];
@@ -753,13 +753,13 @@ class Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit {
 		foreach ( $order->get_items() as $item_id => $product_item ) {
 			$product = $product_item->get_product();
 			if (!$product) continue;
-			$weight += $this->get_product_weight($product) * $product_item->get_quantity();
+			$weight += self::get_product_weight($product) * $product_item->get_quantity();
 		}
 
 		return wc_get_weight($weight, 'kg');
 	}
 
-	public function get_product_weight($product) {
+	public static function get_product_weight($product) {
 		if (!$product->get_virtual()) {
 			$weight = $product->get_weight();
 			if ($weight) {

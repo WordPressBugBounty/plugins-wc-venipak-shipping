@@ -15,7 +15,8 @@
  * 4. Both checkouts submit the point again with the order, and that point is the one charged. When it costs more than
  *    the point the buyer last saw priced, the order is refused with the new total shown, so nobody pays a surcharge
  *    they have not seen. A point of another country than the shipping address is refused (the pickup checkout class
- *    checks the classic form): it would be delivered without the surcharge of its own country.
+ *    checks the classic form): it would be delivered without the surcharge of its own country. So is a point that
+ *    does not take the cart's weight.
  *
  * Accepted gaps: a point the feed does not know (or a feed that cannot be read) gets no surcharge; only the first
  * package is priced, like the 4 hands service; orders made or changed in the admin get no surcharge.
@@ -267,8 +268,10 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area {
 	 * version, is priced here.
 	 * A point of another country than the address is refused with 400, like the classic checkout does: the picker
 	 * kept a point the buyer chose before changing the country, and the surcharge is charged only in its own country.
-	 * A pricier point than the one shown is refused with 409; that answer carries the cart, recalculated here first
-	 * because the Store API does not recalculate a cart it already calculated in this request.
+	 * A point that does not take the cart's weight (the cart grew in another tab) and a pricier point than the one
+	 * shown are refused with 409: that answer carries the cart, from which the page redraws its totals and reloads the
+	 * point list. The cart is recalculated here first because the Store API does not recalculate a cart it already
+	 * calculated in this request.
 	 */
 	public function remember_point_from_block_checkout( $customer, $request ) {
 		// Paying for an existing order is not a delivery choice.
@@ -278,6 +281,10 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area {
 		$point_id = self::block_checkout_point( $request );
 		if ( Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout::is_point_outside_country( $point_id, $customer->get_shipping_country() ) ) {
 			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'venipak_shipping_pickup_point_country', __( 'Select pickup point', 'woocommerce-shopup-venipak-shipping' ), 400 );
+		}
+		if ( Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout::is_point_too_small_for_cart( $point_id ) ) {
+			WC()->cart->calculate_totals();
+			throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'venipak_shipping_pickup_point_weight', __( 'Select pickup point', 'woocommerce-shopup-venipak-shipping' ), 409 );
 		}
 		if ( self::remember_ordered_point_and_check_price( $point_id ) ) {
 			WC()->cart->calculate_totals();

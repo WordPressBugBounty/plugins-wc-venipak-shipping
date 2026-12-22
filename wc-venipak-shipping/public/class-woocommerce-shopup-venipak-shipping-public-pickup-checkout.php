@@ -220,15 +220,18 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 
 	/**
 	 * On woocommerce_after_checkout_validation, when the posted address is already the customer's: a point of another
-	 * country than the shipping address is refused. The buyer chose it before changing the country (or the form was
-	 * edited), and the remote area surcharge applies only in the point's own country. A point the feed does not know
-	 * is let through, like everywhere else in the checkout.
+	 * country than the shipping address, or one that does not take the cart's weight, is refused. The buyer chose it
+	 * before changing the country or the cart, or the form was edited. The remote area surcharge applies only in the
+	 * point's own country. The totals are refreshed, which redraws the picker. A point the feed does not know is let
+	 * through, like everywhere else in the checkout.
 	 *
 	 * @since    1.30.0
 	 */
-	public function validate_pickup_point_country( $data, $errors ) {
+	public function validate_pickup_point( $data, $errors ) {
 		if ( ! Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::chosen_pickup_instance_id() || ! isset( $_POST['venipak_pickup_point'] ) ) return;
-		if ( self::is_point_outside_country( wp_unslash( $_POST['venipak_pickup_point'] ), WC()->customer->get_shipping_country() ) ) {
+		$submitted = wp_unslash( $_POST['venipak_pickup_point'] );
+		if ( self::is_point_outside_country( $submitted, WC()->customer->get_shipping_country() ) || self::is_point_too_small_for_cart( $submitted ) ) {
+			WC()->session->set( 'refresh_totals', true );
 			$errors->add( 'validation', __( 'Select pickup point', 'woocommerce-shopup-venipak-shipping' ) );
 		}
 	}
@@ -240,9 +243,24 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 	 * @since    1.30.0
 	 */
 	public static function is_point_outside_country( $submitted, $country ) {
-		$point_id = self::submitted_pickup_point_id( $submitted );
-		$point = $point_id === '' ? false : venipak_find_pickup_by_id( $point_id );
+		$point = self::submitted_point( $submitted );
 		return $point && (string) $point['country'] !== (string) $country;
+	}
+
+	/**
+	 * True when a submitted point is in the feed and takes less than the cart weighs.
+	 *
+	 * @since    1.32.0
+	 */
+	public static function is_point_too_small_for_cart( $submitted ) {
+		$point = self::submitted_point( $submitted );
+		return $point && venipak_cart_weight_kg() > venipak_point_max_weight( $point );
+	}
+
+	/** The feed's point a checkout submitted; false when it is not a point id or not in the feed. */
+	private static function submitted_point( $submitted ) {
+		$point_id = self::submitted_pickup_point_id( $submitted );
+		return $point_id === '' ? false : venipak_find_pickup_by_id( $point_id );
 	}
 
 	/**
@@ -277,10 +295,7 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 			wp_die();
 		}
 
-		$cart_total_weight = WC()->cart->cart_contents_weight;
-		if (get_option('woocommerce_weight_unit') == 'g') {
-			$cart_total_weight /= 1000;
-		}
+		$cart_total_weight = venipak_cart_weight_kg();
 
 		switch (get_option( 'woocommerce_dimension_unit' )) {
 		case 'm':
@@ -350,9 +365,6 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 				$is_valid_for_pickup = false;
 			}
 		}
-		// if ($cart_total_weight > $maximum_weight_locker) {
-		//   $is_valid_for_locker = false;
-		// }
 		if ($cart_total_weight > $maximum_weight_pickup) {
 			$is_valid_for_pickup = false;
 		}
@@ -375,11 +387,13 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 		
 		// Cast: venipak_fetch_pickups(null) would return every country instead of none.
 		$country = (string) WC()->customer->get_shipping_country();
-		$result = $this->filter_pickup_points_by_type( venipak_fetch_pickups( $country ), $pickup_type );
-		// The id of each point's remote area ('' when none): the classic checkout refreshes its totals only for a pick
-		// in another area than the point before, each area having its own surcharge.
-		foreach ( $result as $index => $point ) {
-			$result[ $index ]['remote_area'] = Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::area_of_point( $point );
+		$result = [];
+		foreach ( $this->filter_pickup_points_by_type( venipak_fetch_pickups( $country ), $pickup_type ) as $point ) {
+			if ( $cart_total_weight > venipak_point_max_weight( $point ) ) continue;
+			// The id of the point's remote area ('' when none): the classic checkout refreshes its totals only for a
+			// pick in another area than the point before, each area having its own surcharge.
+			$point['remote_area'] = Woocommerce_Shopup_Venipak_Shipping_Public_Remote_Area::area_of_point( $point );
+			$result[] = $point;
 		}
 		echo json_encode($result);
 		wp_die();
@@ -387,7 +401,8 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 
 	/**
 	 * Points for the order edit screen: the order's shipping country, else its billing
-	 * country, else every country. No cart checks — the manager picks for the order.
+	 * country, else every country. No cart checks — the manager picks for the order. A point that does not take the
+	 * order's weight stays in the list with a note: the order can still go to it as two boxes.
 	 *
 	 * @since    1.27.0
 	 */
@@ -400,7 +415,17 @@ class Woocommerce_Shopup_Venipak_Shipping_Public_Pickup_Checkout {
 
 		$country = $order->get_shipping_country() ?: $order->get_billing_country();
 		$points = $country ? venipak_fetch_pickups( $country ) : venipak_fetch_pickups();
-		return $this->filter_pickup_points_by_type( $points, $this->pickup_type );
+		$points = $this->filter_pickup_points_by_type( $points, $this->pickup_type );
+
+		$order_weight_kg = round( (float) Woocommerce_Shopup_Venipak_Shipping_Admin_Order_Edit::get_venipak_weight( $order ), 3 );
+		foreach ( $points as $index => $point ) {
+			$max_weight = venipak_point_max_weight( $point );
+			if ( $order_weight_kg > $max_weight ) {
+				/* translators: %s: the most the pickup point takes, in kg */
+				$points[ $index ]['weight_note'] = sprintf( __( 'up to %s kg', 'woocommerce-shopup-venipak-shipping' ), $max_weight );
+			}
+		}
+		return $points;
 	}
 
 	/**

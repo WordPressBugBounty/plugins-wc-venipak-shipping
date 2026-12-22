@@ -143,6 +143,7 @@ class Woocommerce_Shopup_Venipak_Shipping {
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'public/class-woocommerce-shopup-venipak-shipping-public-email.php';
 
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/venipak-fetch-pickups.php';
+		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/venipak-weight-limits.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/venipak-product-settings.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/venipak-cart-fees.php';
 
@@ -295,7 +296,7 @@ class Woocommerce_Shopup_Venipak_Shipping {
 		$this->loader->add_action( 'wp_ajax_woocommerce_venipak_shipping_checkout_settings', $plugin_public_pickup_checkout, 'add_venipak_shipping_checkout_settings' );
 		$this->loader->add_action( 'wp_ajax_nopriv_woocommerce_venipak_shipping_checkout_settings', $plugin_public_pickup_checkout, 'add_venipak_shipping_checkout_settings' );
 		$this->loader->add_action( 'woocommerce_after_checkout_validation', $plugin_public_pickup_checkout, 'validate_cod', 9999, 2 );
-		$this->loader->add_action( 'woocommerce_after_checkout_validation', $plugin_public_pickup_checkout, 'validate_pickup_point_country', 10, 2 );
+		$this->loader->add_action( 'woocommerce_after_checkout_validation', $plugin_public_pickup_checkout, 'validate_pickup_point', 10, 2 );
 		$this->loader->add_action( 'woocommerce_checkout_process', $plugin_public_pickup_checkout, 'add_venipak_shipping_pickup_checkout_process', 5 );
 		$this->loader->add_action( 'woocommerce_email_before_order_table', $plugin_public_email, 'add_venipak_shipping_tracking_number', 10, 4 );
 		$this->loader->add_action( 'woocommerce_email_after_order_table', $plugin_public_email, 'add_venipak_shipping_selected_pickup_info', 10, 4 );
